@@ -206,8 +206,6 @@ main :: proc() {
 	set_lighting(&game)
 	update_shader_values(&game)
 
-	fmt.printfln("game: %v", game)
-
 	imgui.CreateContext(nil)
 	defer imgui.DestroyContext(nil)
 
@@ -221,6 +219,17 @@ main :: proc() {
 		// call imgui
 		imgui_display(&game)
 		update_shader_values(&game)
+
+		// handling level switching: test
+		if rl.IsKeyPressed(.SPACE) && game.player.next_tile == 2{
+			if game.current_map_id == 0{
+				game.current_map_id = 1
+			} else {
+				game.current_map_id = 0
+			}
+			game.current_map = game.maps.data[game.current_map_id]
+			game.player.grid_pos = {1, 1}
+		}
 
 		// 1. Handle Turn Input (90-degree increments)
 		if rl.IsKeyPressed(.Q) || rl.IsKeyPressed(.LEFT) {

@@ -1,5 +1,6 @@
 package main
 
+import "core:fmt"
 import rl "vendor:raylib"
 
 Dungeon_Data :: [MAP_W][MAP_H]int
@@ -47,14 +48,22 @@ draw_level :: proc(game: Game) {
 defer_delete :: proc(game: Game){
     // cleanup when the game closes
     defer delete(game.models)
+    defer delete(game.ui.buttons)
 	defer rl.UnloadShader(game.shader)
 	defer rl.UnloadModel(game.models["wall"])
 	defer rl.UnloadModel(game.models["floor"])
 	defer rl.UnloadModel(game.models["ceiling_1"])
-    // defer rl.UnloadTexture(game.button.textures[1])
-    // defer rl.UnloadTexture(game.button.textures[0])
+    defer rl.UnloadModel(game.models["door"])
+    for &b in game.ui.buttons {
+        b_textures := b.textures
+        fmt.printfln("textures: %v", b_textures)
+			for t in b_textures{
+                defer rl.UnloadTexture(t)
+            }
+		}
 	defer rl.UnloadTexture(game.models["wall"].materials[0].maps[rl.MaterialMapIndex.ALBEDO].texture)
 	defer rl.UnloadTexture(game.models["floor"].materials[0].maps[rl.MaterialMapIndex.ALBEDO].texture)
 	defer rl.UnloadTexture(game.models["ceiling_1"].materials[0].maps[rl.MaterialMapIndex.ALBEDO].texture)
+    defer rl.UnloadTexture(game.models["door"].materials[0].maps[rl.MaterialMapIndex.ALBEDO].texture)
 	defer rl.UnloadFont(game.ui.font)
 }
