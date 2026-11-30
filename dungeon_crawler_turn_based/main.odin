@@ -163,6 +163,15 @@ main :: proc() {
 	ui_main: Ui_Main = {
 		ui_container = rl.Rectangle{f32(WIDTH), 0, f32(WIDTH_UI), HEIGHT},
 		font = rl.LoadFontEx("assets/fonts/pixantiqua.ttf", 48, nil, 0),
+		minimap = MiniMap {
+			textures = 
+			[4]rl.Texture2D{
+				rl.LoadTexture("assets/textures/floor_icon.png"),
+				rl.LoadTexture("assets/textures/wall_icon.png"),
+				rl.LoadTexture("assets/textures/door_icon.png"),
+				rl.LoadTexture("assets/textures/player_icon.png"),
+			},
+		},
 	}
 
 	game:= Game{

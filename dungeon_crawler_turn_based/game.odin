@@ -45,7 +45,7 @@ draw_level :: proc(game: Game) {
     }
 }
 
-defer_delete :: proc(game: Game){
+defer_delete :: proc(game: Game) {
     // cleanup when the game closes
     defer delete(game.models)
     defer delete(game.ui.buttons)

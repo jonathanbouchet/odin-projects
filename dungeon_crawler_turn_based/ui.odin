@@ -13,6 +13,7 @@ Ui_Main :: struct {
     ui_container: rl.Rectangle,
     font: rl.Font,
     buttons: [dynamic]Button,
+    minimap: MiniMap,
 }
 
 Button :: struct {
@@ -22,6 +23,10 @@ Button :: struct {
     scale: f32,
     state_changed: bool,
 	state: BUTTON_STATE,
+}
+
+MiniMap :: struct {
+    textures: [4]rl.Texture2D,
 }
 
 button_rect :: proc(b: Button) -> rl.Rectangle {
@@ -55,6 +60,19 @@ draw_button :: proc(b: Button) {
     rl.DrawTextureEx(current_texture, b.position, b.rotation, b.scale, rl.RAYWHITE)
 }
 
+draw_minimap :: proc(game: Game) {
+    for z in 0 ..< len(game.current_map) {
+        for x in 0 ..< len(game.current_map[0]) {
+            pos_ui := rl.Vector2{f32(WIDTH + 30 + x * 10), f32(270 + z * 10)}
+            // fmt.printfln("pos_ui: %v", pos_ui)
+            rl.DrawTextureV(game.ui.minimap.textures[game.current_map[z][x]], pos_ui, rl.RAYWHITE)
+        }
+    }
+    // draw player current position
+    player_pos_ui := rl.Vector2{f32(WIDTH + 30 + game.player.grid_pos[0] * 10), f32(270 + game.player.grid_pos[1] * 10)}
+    rl.DrawTextureV(game.ui.minimap.textures[3], player_pos_ui, rl.RAYWHITE)
+}
+
 draw_ui :: proc(game: Game) {
     rl.DrawTextureRec(
         game.view.texture,
@@ -78,6 +96,9 @@ draw_ui :: proc(game: Game) {
     spacing: f32 = 2
     rl.DrawTextEx(game.ui.font, player_hp_str, player_hp_str_pos, font_size, spacing, rl.DARKGRAY)
     rl.DrawTextEx(game.ui.font, player_mp_str, player_mp_str_pos, font_size, spacing, rl.DARKGRAY)
+
+    // minimap testing
+    draw_minimap(game)
 
     if game.debug {
 		draw_debug(game)
