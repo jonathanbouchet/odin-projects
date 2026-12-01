@@ -1,14 +1,35 @@
 package main
 
 import "core:fmt"
+import "core:strings"
 import "core:math"
 import "core:math/linalg"
 import rl "vendor:raylib"
+
+// Cardinal directions: 0 = North (-Z), 1 = East (+X), 2 = South (+Z), 3 = West (-X)
+DIR_VECTORS := [4][2]int {
+	{0, -1}, // North
+	{1, 0}, // East
+	{0, 1}, // South
+	{-1, 0}, // West
+}
 
 Dungeon_Data :: [MAP_W][MAP_H]int
 
 Map_Data :: struct {
     data: [dynamic][MAP_W][MAP_H]int,
+}
+
+Player :: struct {
+	grid_pos:    [2]int,
+	facing:      int, // 0..3
+	visual_pos:  rl.Vector3,
+	visual_yaw:  f32,
+	target_yaw:  f32,
+	eye_height:  f32,
+	next_tile: i32,
+	hp: i32,
+	mp: i32,
 }
 
 Game :: struct {
@@ -24,6 +45,33 @@ Game :: struct {
     shader: rl.Shader,
     lighting: Lighting,
     camera: rl.Camera3D,
+}
+
+load_and_make_model :: proc(path: string, dim: rl.Vector3) -> rl.Model {
+    /*
+    - load a static texture and aaply it to a Model
+    */
+    path_cstring := strings.clone_to_cstring(path)
+    defer delete(path_cstring)
+    texture := rl.LoadTexture(path_cstring) // 32x32 pixels minimalist
+    model := rl.LoadModelFromMesh(rl.GenMeshCube(dim.x, dim.y, dim.z)) // full cube
+    model.materials[0].maps[rl.MaterialMapIndex.ALBEDO].texture = texture
+	return model
+}
+
+is_walkable :: proc(game: Game, x, z: int) -> bool {
+	if z < 0 || z >= len(game.current_map) || x < 0 || x >= len(game.current_map[0]) {
+		return false
+	}
+	return game.current_map[z][x] == 0
+}
+
+get_tile_id :: proc(game: Game, x, z: int) -> i32 {
+	return i32(game.current_map[z][x])
+}
+
+grid_to_world :: proc(grid_pos: [2]int, y: f32) -> rl.Vector3 {
+	return {f32(grid_pos.x) * TILE_SIZE, y, f32(grid_pos.y) * TILE_SIZE}
 }
 
 update_game :: proc(game: ^Game) {
