@@ -20,11 +20,14 @@ odin doc .
 
 ## update version
 ```bash
+git fetch origin --tags
+git checkout tags/dev-2026-12 # an example
 git lfs install  
 brew install git-lfs 
 git lfs pull 
-file vendor/raylib/macos/libraylib.a 
-lipo -info vendor/raylib/macos/libraylib.a  
+make release-native
+#file vendor/raylib/macos/libraylib.a 
+#lipo -info vendor/raylib/macos/libraylib.a  
 odin version
 ```
 
