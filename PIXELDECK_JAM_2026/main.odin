@@ -5,6 +5,7 @@ import "core:mem"
 import "core:fmt"
 import "core:math/rand"
 import rl "vendor:raylib"
+import "core:slice"
 
 SCREEN_WIDTH  :: 600
 SCREEN_HEIGHT :: 600
@@ -18,6 +19,13 @@ Shape :: struct {
     radius: f32,
     rotation: f32,
     rotation_speed: f32,
+}
+
+check_pairs :: proc(clicked_colors: [dynamic]rl.Color, iter: i32) -> bool {
+    if iter > 1 && clicked_colors[iter - 1] == clicked_colors[iter] {
+        return true
+    }
+    return false
 }
 
 main :: proc() {
@@ -78,7 +86,8 @@ main :: proc() {
     max_shapes: i32 : 4
     render_texture := rl.LoadRenderTexture(rl.GetScreenWidth(), rl.GetScreenHeight())
 
-    polys: [max_shapes*2]Shape
+    polys: [max_shapes*2 + 1]Shape
+    cols_selected: [max_shapes * 2]rl.Color
     for i in 0..<max_shapes{
         col: rl.Color
         for {
@@ -90,23 +99,47 @@ main :: proc() {
         // col: = rl.Color{u8(rand.uint32_max(255)),u8(rand.uint32_max(255)),u8(rand.uint32_max(255)), 255}
         polys[i*2] = Shape{
             position=rl.Vector2{rand.float32_range(f32(10), f32(SCREEN_WIDTH-10)), rand.float32_range(f32(10), f32(SCREEN_HEIGHT-10))},
-            side=rand.int32_range(3,6),
+            side=rand.int32_range(3,7),
             color = col,
             radius = rand.float32_range(50, 100),
             rotation_speed = rand.float32_range(-180.0, 180.0),
         }
         polys[2*i + 1] = Shape{
             position=rl.Vector2{rand.float32_range(f32(10), f32(SCREEN_WIDTH-10)), rand.float32_range(f32(10), f32(SCREEN_HEIGHT-10))},
-            side=rand.int32_range(3,6),
+            side=rand.int32_range(3,8),
             color = col,
             radius = rand.float32_range(30, 60),
             rotation_speed = rand.float32_range(-180.0, 180.0),
         }
+        cols_selected[i] = col
     }
+
+    // add the single shape/color
+    // male sure if does not use an existing color
+    selected_color: rl.Color
+    for {
+        selected_color = rl.Color{u8(rand.uint32_max(255)),u8(rand.uint32_max(255)),u8(rand.uint32_max(255)), 255}
+        if !slice.contains(cols_selected[:], selected_color) {
+            break
+        }
+    }
+    polys[max_shapes*2] = Shape{
+            position=rl.Vector2{rand.float32_range(f32(10), f32(SCREEN_WIDTH-10)), rand.float32_range(f32(10), f32(SCREEN_HEIGHT-10))},
+            side=rand.int32_range(3,6),
+            color = selected_color,
+            radius = rand.float32_range(30, 60),
+            rotation_speed = rand.float32_range(-180.0, 180.0),
+        }
+    
 
     for poly in polys{
         fmt.printfln("x: %v, y: %v", poly.position[0], poly.position[1])
     }
+
+    found: bool
+    clicked: [dynamic]rl.Color
+    num_clicked: i32
+    res: bool
     
     // Main game loop
     for !rl.WindowShouldClose() {
@@ -120,9 +153,18 @@ main :: proc() {
         rl.ClearBackground({ 20, 20, 20, 255 })
 
         for &sh in polys {
-            if rl.CheckCollisionPointCircle(rl.GetMousePosition(), sh.position, sh.radius) && rl.IsMouseButtonDown(.LEFT) {
+            if rl.CheckCollisionPointCircle(rl.GetMousePosition(), sh.position, sh.radius) && rl.IsMouseButtonPressed(.LEFT) {
+            //if rl.CheckCollisionPointCircle(rl.GetMousePosition(), sh.position, sh.radius) && rl.IsMouseButtonDown(.LEFT) {
+            // use IsMouseButtonDown fro drop and drag mechanic
                 fmt.printfln("collision with %v", sh)
-                sh.position = rl.GetMousePosition()//[2]f32{rl.GetMousePosition()[0], rl.GetMousePosition()[1]}
+                append(&clicked, sh.color)
+                res = check_pairs(clicked, num_clicked)
+                num_clicked += 1
+
+                // sh.position = rl.GetMousePosition()
+                if !slice.contains(cols_selected[:], sh.color) {
+                    found = true
+                }
             }
         }
 
@@ -141,6 +183,12 @@ main :: proc() {
         defer delete(num_shapes_str)
         rl.DrawFPS(0, 0)
         rl.DrawText(num_shapes_str, 0, 20, 20, GREEN)
+        found_str := strings.clone_to_cstring(fmt.tprintf("%v", found))
+        defer delete(found_str)
+        rl.DrawText(found_str, 0, 40, 20, GREEN)
+        pair_str := strings.clone_to_cstring(fmt.tprintf("%v", res))
+        defer delete(pair_str)
+        rl.DrawText(pair_str, 0, 60, 20, GREEN)
 
         rl.EndDrawing()
     }
