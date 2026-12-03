@@ -79,10 +79,16 @@ main :: proc() {
 
     handle, err := os.open("log.txt", {.Create, .Trunc, .Read, .Write })
     assert(err == nil, "Failed to open log file")
+
     file_logger := log.create_file_logger(handle)
     defer log.destroy_file_logger(file_logger)
-    context.logger = file_logger
 
+    console_logger := log.create_console_logger()
+	defer log.destroy_console_logger(console_logger)
+
+    multi_logger := log.create_multi_logger(console_logger, file_logger)
+	defer log.destroy_multi_logger(multi_logger)
+    context.logger = multi_logger
 
     log.info("Program started")
 
