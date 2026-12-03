@@ -1,11 +1,13 @@
 package main
 
+import "core:os"
 import "core:strings"
 import "core:mem"
 import "core:fmt"
 import "core:math/rand"
 import rl "vendor:raylib"
 import "core:slice"
+import "core:log"
 
 SCREEN_WIDTH  :: 600
 SCREEN_HEIGHT :: 600
@@ -75,6 +77,15 @@ main :: proc() {
         mem.tracking_allocator_destroy(&tracking)
     }
 
+    handle, err := os.open("log.txt", {.Create, .Trunc, .Read, .Write })
+    assert(err == nil, "Failed to open log file")
+    file_logger := log.create_file_logger(handle)
+    defer log.destroy_file_logger(file_logger)
+    context.logger = file_logger
+
+
+    log.info("Program started")
+
     rl.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Raylib shader")
     defer rl.CloseWindow()
     rl.SetTargetFPS(60)
@@ -133,7 +144,8 @@ main :: proc() {
     
 
     for poly in polys{
-        fmt.printfln("x: %v, y: %v", poly.position[0], poly.position[1])
+        // fmt.printfln("x: %v, y: %v", poly.position[0], poly.position[1])
+        log.info("x: %v, y: %v", poly.position[0], poly.position[1])
     }
 
     found: bool
