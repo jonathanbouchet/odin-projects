@@ -1,0 +1,147 @@
+package main
+
+import "core:strings"
+import "core:mem"
+import "core:fmt"
+import "core:math/rand"
+import rl "vendor:raylib"
+
+SCREEN_WIDTH  :: 600
+SCREEN_HEIGHT :: 600
+BACKGROUND_COLOR :: rl.Color{ 20, 20, 20, 255 }
+GREEN :: rl.Color{57, 255, 20, 255}
+
+Shape :: struct {
+    position: rl.Vector2,
+    side: i32,
+    color: rl.Color,
+    radius: f32,
+    rotation: f32,
+    rotation_speed: f32,
+}
+
+main :: proc() {
+    // Track allocations made through context.allocator.
+    tracking: mem.Tracking_Allocator
+    mem.tracking_allocator_init(&tracking, context.allocator)
+
+    // Any allocation using context.allocator is now tracked.
+    context.allocator = mem.tracking_allocator(&tracking)
+
+    defer {
+        fmt.println("Memory statistics:")
+        fmt.printfln("  Current:   %d bytes", tracking.current_memory_allocated)
+        fmt.printfln("  Peak:      %d bytes", tracking.peak_memory_allocated)
+        fmt.printfln("  Allocated: %d bytes total", tracking.total_memory_allocated)
+        fmt.printfln("  Freed:     %d bytes total", tracking.total_memory_freed)
+        fmt.printfln("  Allocations: %d", tracking.total_allocation_count)
+        fmt.printfln("  Frees:       %d", tracking.total_free_count)
+
+        if len(tracking.allocation_map) > 0 {
+            fmt.eprintf("\nUnfreed allocations: %d\n", len(tracking.allocation_map))
+
+            for _, entry in tracking.allocation_map {
+                fmt.eprintf(
+                    "  %d bytes allocated at %v\n",
+                    entry.size,
+                    entry.location,
+                )
+            }
+        }
+
+        if len(tracking.bad_free_array) > 0 {
+            fmt.eprintf(
+                "\nIncorrect frees: %d\n",
+                len(tracking.bad_free_array),
+            )
+
+            for entry in tracking.bad_free_array {
+                fmt.eprintf(
+                    "  %p freed at %v\n",
+                    entry.memory,
+                    entry.location,
+                )
+            }
+        }
+
+        mem.tracking_allocator_destroy(&tracking)
+    }
+
+    rl.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Raylib shader")
+    defer rl.CloseWindow()
+    rl.SetTargetFPS(60)
+
+    // shader := rl.LoadShader("", "bloom.fs")
+    shader := rl.LoadShader("", "pixelizer.fs")
+    defer rl.UnloadShader(shader)
+
+    max_shapes: i32 : 4
+    render_texture := rl.LoadRenderTexture(rl.GetScreenWidth(), rl.GetScreenHeight())
+
+    polys: [max_shapes*2]Shape
+    for i in 0..<max_shapes{
+        col: rl.Color
+        for {
+            col = rl.Color{u8(rand.uint32_max(255)),u8(rand.uint32_max(255)),u8(rand.uint32_max(255)), 255}
+            if col != BACKGROUND_COLOR {
+                break
+            }
+        }
+        // col: = rl.Color{u8(rand.uint32_max(255)),u8(rand.uint32_max(255)),u8(rand.uint32_max(255)), 255}
+        polys[i*2] = Shape{
+            position=rl.Vector2{rand.float32_range(f32(10), f32(SCREEN_WIDTH-10)), rand.float32_range(f32(10), f32(SCREEN_HEIGHT-10))},
+            side=rand.int32_range(3,6),
+            color = col,
+            radius = rand.float32_range(50, 100),
+            rotation_speed = rand.float32_range(-180.0, 180.0),
+        }
+        polys[2*i + 1] = Shape{
+            position=rl.Vector2{rand.float32_range(f32(10), f32(SCREEN_WIDTH-10)), rand.float32_range(f32(10), f32(SCREEN_HEIGHT-10))},
+            side=rand.int32_range(3,6),
+            color = col,
+            radius = rand.float32_range(30, 60),
+            rotation_speed = rand.float32_range(-180.0, 180.0),
+        }
+    }
+
+    for poly in polys{
+        fmt.printfln("x: %v, y: %v", poly.position[0], poly.position[1])
+    }
+    
+    // Main game loop
+    for !rl.WindowShouldClose() {
+        // update 
+        dt := rl.GetFrameTime()
+
+        // render
+        rl.BeginDrawing()
+        // rl.ClearBackground({ 20, 20, 20, 255 })
+        rl.BeginTextureMode(render_texture)
+        rl.ClearBackground({ 20, 20, 20, 255 })
+
+        for &sh in polys {
+            if rl.CheckCollisionPointCircle(rl.GetMousePosition(), sh.position, sh.radius) && rl.IsMouseButtonDown(.LEFT) {
+                fmt.printfln("collision with %v", sh)
+                sh.position = rl.GetMousePosition()//[2]f32{rl.GetMousePosition()[0], rl.GetMousePosition()[1]}
+            }
+        }
+
+        for &sh in polys {
+            sh.rotation += dt * sh.rotation_speed
+            rl.DrawPoly(sh.position, sh.side, sh.radius, sh.rotation, sh.color)
+        }
+
+        rl.EndTextureMode()
+
+        rl.BeginShaderMode(shader)
+        rl.DrawTextureRec(render_texture.texture, rl.Rectangle{0,0, 600, -600}, rl.Vector2{0, 0},rl.WHITE)
+        rl.EndShaderMode()
+        rl.DrawFPS(0,0)
+        num_shapes_str := strings.clone_to_cstring(fmt.tprintf("# of pairs: %v", len(polys)/2))
+        defer delete(num_shapes_str)
+        rl.DrawFPS(0, 0)
+        rl.DrawText(num_shapes_str, 0, 20, 20, GREEN)
+
+        rl.EndDrawing()
+    }
+}
