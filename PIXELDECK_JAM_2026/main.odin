@@ -17,6 +17,8 @@ OUTLINE_UI :: 4
 BACKGROUND_COLOR :: rl.Color{ 20, 20, 20, 255 }
 BACKGROUND_UI :: rl.Color{46, 34, 47, 255}
 GREEN :: rl.Color{57, 255, 20, 255}
+MIN_SIZE :: 30
+MAX_SIZE :: 35
 
 Player :: struct {
     score: i32,
@@ -116,18 +118,20 @@ main :: proc() {
     defer rl.CloseWindow()
     rl.SetTargetFPS(60)
 
-    // shader := rl.LoadShader("", "bloom.fs")
     shader := rl.LoadShader("", "pixelizer.fs")
     defer rl.UnloadShader(shader)
 
-    max_shapes: i32 : 10
+    max_shapes: i32 : 20
     render_texture := rl.LoadRenderTexture(rl.GetScreenWidth(), rl.GetScreenHeight())
 
-    // polys: [max_shapes*2 + 1]Shape
     polys: [dynamic]Shape
     defer delete(polys)
     cols_selected: [max_shapes * 2]rl.Color
-    for i in 0..<max_shapes{
+
+    gap:f32 = 3.0 // desired clearance in pixels
+    max_attempts := 500
+
+    for i in 0..<max_shapes {
         col: rl.Color
         for {
             col = rl.Color{u8(rand.uint32_max(255)),u8(rand.uint32_max(255)),u8(rand.uint32_max(255)), 255}
@@ -135,23 +139,58 @@ main :: proc() {
                 break
             }
         }
-        append(&polys, Shape{
-            id = i*2,
-            position=rl.Vector2{rand.float32_range(f32(10), f32(SCREEN_WIDTH-10)), rand.float32_range(f32(10), f32(SCREEN_HEIGHT-10))},
-            side=rand.int32_range(3,7),
-            color = col,
-            radius = rand.float32_range(40, 45),
-            rotation_speed = rand.float32_range(-90.0, 90.0),
-        })
 
-        append(&polys, Shape{
-            id = i*2 + 1,
-            position=rl.Vector2{rand.float32_range(f32(10), f32(SCREEN_WIDTH-10)), rand.float32_range(f32(10), f32(SCREEN_HEIGHT-10))},
-            side=rand.int32_range(3,8),
-            color = col,
-            radius = rand.float32_range(40, 45),
-            rotation_speed = rand.float32_range(-90.0, 90.0),
-        })
+        for shape_index in 0..<2 {
+            side := rand.int32_range(3, 7)
+            if shape_index == 1 {
+                side = rand.int32_range(3, 8)
+            }
+            radius := rand.float32_range(MIN_SIZE, MAX_SIZE)
+
+            placed := false
+            position: rl.Vector2
+
+            for attempt in 0..<max_attempts {
+                // Keep the whole bounding circle on screen.
+                position = rl.Vector2{
+                    rand.float32_range(radius, f32(SCREEN_WIDTH) - radius),
+                    rand.float32_range(radius, f32(SCREEN_HEIGHT) - radius),
+                }
+
+                overlaps := false
+                for existing in polys {
+                    dx := position.x - existing.position.x
+                    dy := position.y - existing.position.y
+                    min_distance := radius + existing.radius + gap
+
+                    if dx*dx + dy*dy < min_distance*min_distance {
+                        overlaps = true
+                        break
+                    }
+                }
+
+                if !overlaps {
+                    placed = true
+                    break
+                }
+            }
+
+            if !placed {
+                // The screen may be too crowded to fit another shape.
+                // Skip it, reduce the radius, or retry with a smaller gap.
+                continue
+            }
+
+            append(&polys, Shape{
+                id = i*2 + i32(shape_index),
+                position = position,
+                side = side,
+                color = col,
+                radius = radius,
+                rotation_speed = rand.float32_range(-90.0, 90.0),
+            })
+        }
+
         cols_selected[i] = col
     }
 
@@ -174,7 +213,7 @@ main :: proc() {
     })
     
     for poly in polys{
-        log.info("x: %v, y: %v", poly.position[0], poly.position[1])
+        log.infof("x: %v, y: %v", poly.position[0], poly.position[1])
     }
 
     player: Player
@@ -192,20 +231,20 @@ main :: proc() {
         dt := rl.GetFrameTime()
 
         // render
-        // rl.BeginDrawing()
+        rl.BeginDrawing()
         rl.BeginTextureMode(render_texture)
         rl.ClearBackground({ 20, 20, 20, 255 })
 
         for &sh in polys {
             if rl.CheckCollisionPointCircle(rl.GetMousePosition(), sh.position, sh.radius-5) && rl.IsMouseButtonPressed(.LEFT) {
                 if num_clicked == 1{
-                    log.info("second pair collision with %v", sh)
+                    log.infof("second pair collision with %v", sh)
                     sh.is_selected = true
                     pair_clicked[1] = sh
                     num_clicked += 1
                     break
                 } else {
-                    log.info("first pair: collision with %v", sh)
+                    log.infof("first pair: collision with %v", sh)
                     sh.is_selected = true
                     pair_clicked[0] = sh
                     num_clicked += 1
@@ -217,12 +256,12 @@ main :: proc() {
 
         if num_clicked == 2 {
             res = check_pairs(pair_clicked)
-            fmt.printfln("start eval")
+            log.info("start eval")
             if res {
                 // found a pair:
                 // increment the score by one and delete the pair from the initial array
                 player.score += 1
-                fmt.printfln("found")
+                log.info("found")
                 // Look up both before removing either.
                 i, found_i := find_index_by_id(polys[:], pair_clicked[0].id)
                 j, found_j := find_index_by_id(polys[:], pair_clicked[1].id)
@@ -268,10 +307,10 @@ main :: proc() {
 
         // render UI
 		rl.BeginDrawing()
-        // rl.ClearBackground(BACKGROUND_UI)
+        // rl.ClearBackground(BACKGROUND_COLOR)
         // rl.DrawTextureRec(
         //     render_texture.texture,
-        //     rl.Rectangle{600, 0, f32(200), f32(SCREEN_HEIGHT)},
+        //     rl.Rectangle{200, 0, f32(200), -f32(SCREEN_HEIGHT)},
         //     rl.Vector2{0, 0},
         //     rl.WHITE,
         // )
