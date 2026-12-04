@@ -9,9 +9,13 @@ import rl "vendor:raylib"
 import "core:slice"
 import "core:log"
 
-SCREEN_WIDTH  :: 600
+FULL_SCREEN_WIDTH  :: 800
+WIDTH_UI:: 200
+SCREEN_WIDTH :: 600
 SCREEN_HEIGHT :: 600
+OUTLINE_UI :: 4
 BACKGROUND_COLOR :: rl.Color{ 20, 20, 20, 255 }
+BACKGROUND_UI :: rl.Color{46, 34, 47, 255}
 GREEN :: rl.Color{57, 255, 20, 255}
 
 Player :: struct {
@@ -108,7 +112,7 @@ main :: proc() {
 
     log.info("Program started")
 
-    rl.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Raylib shader")
+    rl.InitWindow(FULL_SCREEN_WIDTH, SCREEN_HEIGHT, "Raylib shader")
     defer rl.CloseWindow()
     rl.SetTargetFPS(60)
 
@@ -116,7 +120,7 @@ main :: proc() {
     shader := rl.LoadShader("", "pixelizer.fs")
     defer rl.UnloadShader(shader)
 
-    max_shapes: i32 : 6
+    max_shapes: i32 : 10
     render_texture := rl.LoadRenderTexture(rl.GetScreenWidth(), rl.GetScreenHeight())
 
     // polys: [max_shapes*2 + 1]Shape
@@ -136,8 +140,8 @@ main :: proc() {
             position=rl.Vector2{rand.float32_range(f32(10), f32(SCREEN_WIDTH-10)), rand.float32_range(f32(10), f32(SCREEN_HEIGHT-10))},
             side=rand.int32_range(3,7),
             color = col,
-            radius = rand.float32_range(50, 100),
-            rotation_speed = rand.float32_range(-180.0, 180.0),
+            radius = rand.float32_range(40, 45),
+            rotation_speed = rand.float32_range(-90.0, 90.0),
         })
 
         append(&polys, Shape{
@@ -145,8 +149,8 @@ main :: proc() {
             position=rl.Vector2{rand.float32_range(f32(10), f32(SCREEN_WIDTH-10)), rand.float32_range(f32(10), f32(SCREEN_HEIGHT-10))},
             side=rand.int32_range(3,8),
             color = col,
-            radius = rand.float32_range(30, 60),
-            rotation_speed = rand.float32_range(-180.0, 180.0),
+            radius = rand.float32_range(40, 45),
+            rotation_speed = rand.float32_range(-90.0, 90.0),
         })
         cols_selected[i] = col
     }
@@ -165,8 +169,8 @@ main :: proc() {
         position=rl.Vector2{rand.float32_range(f32(10), f32(SCREEN_WIDTH-10)), rand.float32_range(f32(10), f32(SCREEN_HEIGHT-10))},
         side=rand.int32_range(3,6),
         color = selected_color,
-        radius = rand.float32_range(30, 60),
-        rotation_speed = rand.float32_range(-180.0, 180.0),
+        radius = rand.float32_range(40, 45),
+        rotation_speed = rand.float32_range(-10.0, 10.0),
     })
     
     for poly in polys{
@@ -179,6 +183,8 @@ main :: proc() {
     // defer delete(pair_clicked)
     num_clicked: i32
     res: bool
+
+    font := rl.LoadFontEx("assets/fonts/pixantiqua.ttf", 48, nil, 0)
     
     // Main game loop
     for !rl.WindowShouldClose() {
@@ -186,12 +192,12 @@ main :: proc() {
         dt := rl.GetFrameTime()
 
         // render
-        rl.BeginDrawing()
+        // rl.BeginDrawing()
         rl.BeginTextureMode(render_texture)
         rl.ClearBackground({ 20, 20, 20, 255 })
 
         for &sh in polys {
-            if rl.CheckCollisionPointCircle(rl.GetMousePosition(), sh.position, sh.radius) && rl.IsMouseButtonPressed(.LEFT) {
+            if rl.CheckCollisionPointCircle(rl.GetMousePosition(), sh.position, sh.radius-5) && rl.IsMouseButtonPressed(.LEFT) {
                 if num_clicked == 1{
                     log.info("second pair collision with %v", sh)
                     sh.is_selected = true
@@ -259,6 +265,21 @@ main :: proc() {
         num_clicked_str := strings.clone_to_cstring(fmt.tprintf("NUM CLICKED: %v", num_clicked))
         defer delete(num_clicked_str)
         rl.DrawText(num_clicked_str, 0, 100, 20, GREEN)
+
+        // render UI
+		rl.BeginDrawing()
+        // rl.ClearBackground(BACKGROUND_UI)
+        // rl.DrawTextureRec(
+        //     render_texture.texture,
+        //     rl.Rectangle{600, 0, f32(200), f32(SCREEN_HEIGHT)},
+        //     rl.Vector2{0, 0},
+        //     rl.WHITE,
+        // )
+        rl.DrawRectangleLinesEx(rl.Rectangle{f32(SCREEN_WIDTH), 0, f32(WIDTH_UI), SCREEN_HEIGHT}, OUTLINE_UI, BACKGROUND_UI)
+        score_pos := rl.Vector2{640, 20}
+        font_size: f32 = 20
+        spacing: f32 = 2
+        rl.DrawTextEx(font, player_score_str, score_pos, font_size, spacing, rl.DARKGRAY)
 
         rl.EndDrawing()
     }
