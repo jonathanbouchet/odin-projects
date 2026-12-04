@@ -14,20 +14,36 @@ SCREEN_HEIGHT :: 600
 BACKGROUND_COLOR :: rl.Color{ 20, 20, 20, 255 }
 GREEN :: rl.Color{57, 255, 20, 255}
 
+Player :: struct {
+    score: i32,
+}
+
 Shape :: struct {
+    id: i32,
     position: rl.Vector2,
     side: i32,
     color: rl.Color,
     radius: f32,
     rotation: f32,
     rotation_speed: f32,
+    is_dragging: bool,
+    is_selected: bool,
 }
 
-check_pairs :: proc(clicked_colors: [dynamic]rl.Color, iter: i32) -> bool {
-    if iter > 1 && clicked_colors[iter - 1] == clicked_colors[iter] {
+check_pairs :: proc(clicked_colors: [2]Shape) -> bool {
+    if clicked_colors[0].color == clicked_colors[1].color {
         return true
     }
     return false
+}
+
+find_index_by_id :: proc(polys: []Shape, id: i32) -> (int, bool) {
+    for i in 0..<len(polys) {
+        if polys[i].id == id {
+            return i, true
+        }
+    }
+    return 0, false
 }
 
 main :: proc() {
@@ -100,10 +116,12 @@ main :: proc() {
     shader := rl.LoadShader("", "pixelizer.fs")
     defer rl.UnloadShader(shader)
 
-    max_shapes: i32 : 4
+    max_shapes: i32 : 6
     render_texture := rl.LoadRenderTexture(rl.GetScreenWidth(), rl.GetScreenHeight())
 
-    polys: [max_shapes*2 + 1]Shape
+    // polys: [max_shapes*2 + 1]Shape
+    polys: [dynamic]Shape
+    defer delete(polys)
     cols_selected: [max_shapes * 2]rl.Color
     for i in 0..<max_shapes{
         col: rl.Color
@@ -113,21 +131,23 @@ main :: proc() {
                 break
             }
         }
-        // col: = rl.Color{u8(rand.uint32_max(255)),u8(rand.uint32_max(255)),u8(rand.uint32_max(255)), 255}
-        polys[i*2] = Shape{
+        append(&polys, Shape{
+            id = i*2,
             position=rl.Vector2{rand.float32_range(f32(10), f32(SCREEN_WIDTH-10)), rand.float32_range(f32(10), f32(SCREEN_HEIGHT-10))},
             side=rand.int32_range(3,7),
             color = col,
             radius = rand.float32_range(50, 100),
             rotation_speed = rand.float32_range(-180.0, 180.0),
-        }
-        polys[2*i + 1] = Shape{
+        })
+
+        append(&polys, Shape{
+            id = i*2 + 1,
             position=rl.Vector2{rand.float32_range(f32(10), f32(SCREEN_WIDTH-10)), rand.float32_range(f32(10), f32(SCREEN_HEIGHT-10))},
             side=rand.int32_range(3,8),
             color = col,
             radius = rand.float32_range(30, 60),
             rotation_speed = rand.float32_range(-180.0, 180.0),
-        }
+        })
         cols_selected[i] = col
     }
 
@@ -140,22 +160,23 @@ main :: proc() {
             break
         }
     }
-    polys[max_shapes*2] = Shape{
-            position=rl.Vector2{rand.float32_range(f32(10), f32(SCREEN_WIDTH-10)), rand.float32_range(f32(10), f32(SCREEN_HEIGHT-10))},
-            side=rand.int32_range(3,6),
-            color = selected_color,
-            radius = rand.float32_range(30, 60),
-            rotation_speed = rand.float32_range(-180.0, 180.0),
-        }
+    append(&polys,Shape{
+        id = max_shapes*2,
+        position=rl.Vector2{rand.float32_range(f32(10), f32(SCREEN_WIDTH-10)), rand.float32_range(f32(10), f32(SCREEN_HEIGHT-10))},
+        side=rand.int32_range(3,6),
+        color = selected_color,
+        radius = rand.float32_range(30, 60),
+        rotation_speed = rand.float32_range(-180.0, 180.0),
+    })
     
-
     for poly in polys{
-        // fmt.printfln("x: %v, y: %v", poly.position[0], poly.position[1])
         log.info("x: %v, y: %v", poly.position[0], poly.position[1])
     }
 
+    player: Player
     found: bool
-    clicked: [dynamic]rl.Color
+    pair_clicked: [2]Shape
+    // defer delete(pair_clicked)
     num_clicked: i32
     res: bool
     
@@ -166,24 +187,49 @@ main :: proc() {
 
         // render
         rl.BeginDrawing()
-        // rl.ClearBackground({ 20, 20, 20, 255 })
         rl.BeginTextureMode(render_texture)
         rl.ClearBackground({ 20, 20, 20, 255 })
 
         for &sh in polys {
             if rl.CheckCollisionPointCircle(rl.GetMousePosition(), sh.position, sh.radius) && rl.IsMouseButtonPressed(.LEFT) {
-            //if rl.CheckCollisionPointCircle(rl.GetMousePosition(), sh.position, sh.radius) && rl.IsMouseButtonDown(.LEFT) {
-            // use IsMouseButtonDown fro drop and drag mechanic
-                fmt.printfln("collision with %v", sh)
-                append(&clicked, sh.color)
-                res = check_pairs(clicked, num_clicked)
-                num_clicked += 1
+                if num_clicked == 1{
+                    log.info("second pair collision with %v", sh)
+                    sh.is_selected = true
+                    pair_clicked[1] = sh
+                    num_clicked += 1
+                    break
+                } else {
+                    log.info("first pair: collision with %v", sh)
+                    sh.is_selected = true
+                    pair_clicked[0] = sh
+                    num_clicked += 1
+                    break
+                }
+         
+            }
+        }
 
-                // sh.position = rl.GetMousePosition()
-                if !slice.contains(cols_selected[:], sh.color) {
-                    found = true
+        if num_clicked == 2 {
+            res = check_pairs(pair_clicked)
+            fmt.printfln("start eval")
+            if res {
+                // found a pair:
+                // increment the score by one and delete the pair from the initial array
+                player.score += 1
+                fmt.printfln("found")
+                // Look up both before removing either.
+                i, found_i := find_index_by_id(polys[:], pair_clicked[0].id)
+                j, found_j := find_index_by_id(polys[:], pair_clicked[1].id)
+
+                if found_i && found_j && i != j {
+                    if i < j {
+                        i, j = j, i
+                    }
+                    ordered_remove(&polys, i)
+                    ordered_remove(&polys, j)
                 }
             }
+            num_clicked = 0
         }
 
         for &sh in polys {
@@ -201,12 +247,18 @@ main :: proc() {
         defer delete(num_shapes_str)
         rl.DrawFPS(0, 0)
         rl.DrawText(num_shapes_str, 0, 20, 20, GREEN)
-        found_str := strings.clone_to_cstring(fmt.tprintf("%v", found))
+        found_str := strings.clone_to_cstring(fmt.tprintf("clicked unique: %v", found))
         defer delete(found_str)
         rl.DrawText(found_str, 0, 40, 20, GREEN)
-        pair_str := strings.clone_to_cstring(fmt.tprintf("%v", res))
+        pair_str := strings.clone_to_cstring(fmt.tprintf("found pair: %v", res))
         defer delete(pair_str)
         rl.DrawText(pair_str, 0, 60, 20, GREEN)
+        player_score_str := strings.clone_to_cstring(fmt.tprintf("SCORE: %v", player.score))
+        defer delete(player_score_str)
+        rl.DrawText(player_score_str, 0, 80, 20, GREEN)
+        num_clicked_str := strings.clone_to_cstring(fmt.tprintf("NUM CLICKED: %v", num_clicked))
+        defer delete(num_clicked_str)
+        rl.DrawText(num_clicked_str, 0, 100, 20, GREEN)
 
         rl.EndDrawing()
     }
