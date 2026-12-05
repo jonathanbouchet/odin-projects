@@ -22,6 +22,7 @@ MAX_SIZE :: 35
 
 Score :: struct {
     score: i32,
+    count_current_pairs: i32
 }
 
 Shape :: struct {
@@ -32,7 +33,6 @@ Shape :: struct {
     radius: f32,
     rotation: f32,
     rotation_speed: f32,
-    is_dragging: bool,
     is_selected: bool,
 }
 
@@ -196,7 +196,7 @@ main :: proc() {
     }
 
     // add the single shape/color
-    // male sure if does not use an existing color
+    // make sure if does not use an existing color
     selected_color: rl.Color
     for {
         selected_color = rl.Color{u8(rand.uint32_max(255)),u8(rand.uint32_max(255)),u8(rand.uint32_max(255)), 255}
@@ -218,9 +218,7 @@ main :: proc() {
     }
 
     score: Score
-    found: bool
     pair_clicked: [2]Shape
-    // defer delete(pair_clicked)
     num_clicked: i32
     res: bool
 
@@ -299,22 +297,19 @@ main :: proc() {
 
         rl.DrawFPS(0,0)
         {
-            num_shapes_str := strings.clone_to_cstring(fmt.tprintf("# of pairs: %v", len(polys)/2))
+            num_shapes_str := strings.clone_to_cstring(fmt.tprintf("PAIRS %v", len(polys)/2))
             defer delete(num_shapes_str)
             rl.DrawFPS(0, 0)
             rl.DrawText(num_shapes_str, 0, 20, 20, GREEN)
-            found_str := strings.clone_to_cstring(fmt.tprintf("clicked unique: %v", found))
-            defer delete(found_str)
-            rl.DrawText(found_str, 0, 40, 20, GREEN)
             pair_str := strings.clone_to_cstring(fmt.tprintf("found pair: %v", res))
             defer delete(pair_str)
-            rl.DrawText(pair_str, 0, 60, 20, GREEN)
-            score_str := strings.clone_to_cstring(fmt.tprintf("SCORE: %v", score.score))
+            rl.DrawText(pair_str, 0, 40, 20, GREEN)
+            score_str := strings.clone_to_cstring(fmt.tprintf("SCORE %v", score.score))
             defer delete(score_str)
-            rl.DrawText(score_str, 0, 80, 20, GREEN)
+            rl.DrawText(score_str, 0, 60, 20, GREEN)
             num_clicked_str := strings.clone_to_cstring(fmt.tprintf("NUM CLICKED: %v", num_clicked))
             defer delete(num_clicked_str)
-            rl.DrawText(num_clicked_str, 0, 100, 20, GREEN)
+            rl.DrawText(num_clicked_str, 0, 80, 20, GREEN)
 
             // draw UI after ending the shader mode, so it stays unpixelated.
             rl.DrawRectangle(
@@ -326,10 +321,12 @@ main :: proc() {
                 rl.Rectangle{f32(SCREEN_WIDTH), 0, f32(WIDTH_UI), SCREEN_HEIGHT}, 
                 OUTLINE_UI, 
                 rl.RAYWHITE)
-            score_pos := rl.Vector2{620, 20}
+            score_pos := rl.Vector2{610, 20}
+            pair_pos := rl.Vector2{610, 50}
             font_size: f32 = 48
             spacing: f32 = 2
             rl.DrawTextEx(font, score_str, score_pos, font_size, spacing, rl.RAYWHITE)
+            rl.DrawTextEx(font, num_shapes_str, pair_pos, font_size, spacing, rl.RAYWHITE)
         }
 
         rl.EndDrawing()
