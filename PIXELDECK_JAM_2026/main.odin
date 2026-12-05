@@ -14,13 +14,13 @@ WIDTH_UI:: 200
 SCREEN_WIDTH :: 600
 SCREEN_HEIGHT :: 600
 OUTLINE_UI :: 4
-BACKGROUND_COLOR :: rl.Color{ 20, 20, 20, 255 }
+BACKGROUND_GAME :: rl.Color{ 20, 20, 20, 255 }
 BACKGROUND_UI :: rl.Color{46, 34, 47, 255}
 GREEN :: rl.Color{57, 255, 20, 255}
 MIN_SIZE :: 30
 MAX_SIZE :: 35
 
-Player :: struct {
+Score :: struct {
     score: i32,
 }
 
@@ -122,7 +122,8 @@ main :: proc() {
     defer rl.UnloadShader(shader)
 
     max_shapes: i32 : 20
-    render_texture := rl.LoadRenderTexture(rl.GetScreenWidth(), rl.GetScreenHeight())
+    render_texture := rl.LoadRenderTexture(SCREEN_WIDTH, SCREEN_HEIGHT)
+    defer rl.UnloadTexture(render_texture.texture)
 
     polys: [dynamic]Shape
     defer delete(polys)
@@ -135,7 +136,7 @@ main :: proc() {
         col: rl.Color
         for {
             col = rl.Color{u8(rand.uint32_max(255)),u8(rand.uint32_max(255)),u8(rand.uint32_max(255)), 255}
-            if col != BACKGROUND_COLOR {
+            if col != BACKGROUND_GAME {
                 break
             }
         }
@@ -216,14 +217,14 @@ main :: proc() {
         log.infof("x: %v, y: %v", poly.position[0], poly.position[1])
     }
 
-    player: Player
+    score: Score
     found: bool
     pair_clicked: [2]Shape
     // defer delete(pair_clicked)
     num_clicked: i32
     res: bool
 
-    font := rl.LoadFontEx("assets/fonts/pixantiqua.ttf", 48, nil, 0)
+    font := rl.LoadFontEx("PixelifySans-VariableFont_wght.ttf", 48, nil, 0)
     
     // Main game loop
     for !rl.WindowShouldClose() {
@@ -231,9 +232,8 @@ main :: proc() {
         dt := rl.GetFrameTime()
 
         // render
-        rl.BeginDrawing()
         rl.BeginTextureMode(render_texture)
-        rl.ClearBackground({ 20, 20, 20, 255 })
+        rl.ClearBackground(BACKGROUND_GAME)
 
         for &sh in polys {
             if rl.CheckCollisionPointCircle(rl.GetMousePosition(), sh.position, sh.radius-5) && rl.IsMouseButtonPressed(.LEFT) {
@@ -260,7 +260,7 @@ main :: proc() {
             if res {
                 // found a pair:
                 // increment the score by one and delete the pair from the initial array
-                player.score += 1
+                score.score += 1
                 log.info("found")
                 // Look up both before removing either.
                 i, found_i := find_index_by_id(polys[:], pair_clicked[0].id)
@@ -284,41 +284,53 @@ main :: proc() {
 
         rl.EndTextureMode()
 
-        rl.BeginShaderMode(shader)
-        rl.DrawTextureRec(render_texture.texture, rl.Rectangle{0,0, 600, -600}, rl.Vector2{0, 0},rl.WHITE)
-        rl.EndShaderMode()
-        rl.DrawFPS(0,0)
-        num_shapes_str := strings.clone_to_cstring(fmt.tprintf("# of pairs: %v", len(polys)/2))
-        defer delete(num_shapes_str)
-        rl.DrawFPS(0, 0)
-        rl.DrawText(num_shapes_str, 0, 20, 20, GREEN)
-        found_str := strings.clone_to_cstring(fmt.tprintf("clicked unique: %v", found))
-        defer delete(found_str)
-        rl.DrawText(found_str, 0, 40, 20, GREEN)
-        pair_str := strings.clone_to_cstring(fmt.tprintf("found pair: %v", res))
-        defer delete(pair_str)
-        rl.DrawText(pair_str, 0, 60, 20, GREEN)
-        player_score_str := strings.clone_to_cstring(fmt.tprintf("SCORE: %v", player.score))
-        defer delete(player_score_str)
-        rl.DrawText(player_score_str, 0, 80, 20, GREEN)
-        num_clicked_str := strings.clone_to_cstring(fmt.tprintf("NUM CLICKED: %v", num_clicked))
-        defer delete(num_clicked_str)
-        rl.DrawText(num_clicked_str, 0, 100, 20, GREEN)
+        // Draw the window: clear it, then draw the game through the shader.
+        rl.BeginDrawing()
+        rl.ClearBackground(BACKGROUND_UI)
 
-        // render UI
-		rl.BeginDrawing()
-        // rl.ClearBackground(BACKGROUND_COLOR)
-        // rl.DrawTextureRec(
-        //     render_texture.texture,
-        //     rl.Rectangle{200, 0, f32(200), -f32(SCREEN_HEIGHT)},
-        //     rl.Vector2{0, 0},
-        //     rl.WHITE,
-        // )
-        rl.DrawRectangleLinesEx(rl.Rectangle{f32(SCREEN_WIDTH), 0, f32(WIDTH_UI), SCREEN_HEIGHT}, OUTLINE_UI, BACKGROUND_UI)
-        score_pos := rl.Vector2{640, 20}
-        font_size: f32 = 20
-        spacing: f32 = 2
-        rl.DrawTextEx(font, player_score_str, score_pos, font_size, spacing, rl.DARKGRAY)
+        rl.BeginShaderMode(shader)
+        rl.DrawTextureRec(
+            render_texture.texture,
+            rl.Rectangle{0, 0, f32(SCREEN_WIDTH), -f32(SCREEN_HEIGHT)},
+            rl.Vector2{0, 0},
+            rl.WHITE,
+        )
+        rl.EndShaderMode()
+
+        rl.DrawFPS(0,0)
+        {
+            num_shapes_str := strings.clone_to_cstring(fmt.tprintf("# of pairs: %v", len(polys)/2))
+            defer delete(num_shapes_str)
+            rl.DrawFPS(0, 0)
+            rl.DrawText(num_shapes_str, 0, 20, 20, GREEN)
+            found_str := strings.clone_to_cstring(fmt.tprintf("clicked unique: %v", found))
+            defer delete(found_str)
+            rl.DrawText(found_str, 0, 40, 20, GREEN)
+            pair_str := strings.clone_to_cstring(fmt.tprintf("found pair: %v", res))
+            defer delete(pair_str)
+            rl.DrawText(pair_str, 0, 60, 20, GREEN)
+            score_str := strings.clone_to_cstring(fmt.tprintf("SCORE: %v", score.score))
+            defer delete(score_str)
+            rl.DrawText(score_str, 0, 80, 20, GREEN)
+            num_clicked_str := strings.clone_to_cstring(fmt.tprintf("NUM CLICKED: %v", num_clicked))
+            defer delete(num_clicked_str)
+            rl.DrawText(num_clicked_str, 0, 100, 20, GREEN)
+
+            // draw UI after ending the shader mode, so it stays unpixelated.
+            rl.DrawRectangle(
+                SCREEN_WIDTH, 0,
+                WIDTH_UI, SCREEN_HEIGHT,
+                BACKGROUND_UI,
+            )
+            rl.DrawRectangleLinesEx(
+                rl.Rectangle{f32(SCREEN_WIDTH), 0, f32(WIDTH_UI), SCREEN_HEIGHT}, 
+                OUTLINE_UI, 
+                rl.RAYWHITE)
+            score_pos := rl.Vector2{620, 20}
+            font_size: f32 = 48
+            spacing: f32 = 2
+            rl.DrawTextEx(font, score_str, score_pos, font_size, spacing, rl.RAYWHITE)
+        }
 
         rl.EndDrawing()
     }
