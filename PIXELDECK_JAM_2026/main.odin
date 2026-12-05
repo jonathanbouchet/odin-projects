@@ -9,8 +9,8 @@ import rl "vendor:raylib"
 import "core:slice"
 import "core:log"
 
-FULL_SCREEN_WIDTH  :: 800
-WIDTH_UI:: 200
+FULL_SCREEN_WIDTH :: 800
+WIDTH_UI :: 200
 SCREEN_WIDTH :: 600
 SCREEN_HEIGHT :: 600
 OUTLINE_UI :: 4
@@ -22,7 +22,8 @@ MAX_SIZE :: 35
 
 Score :: struct {
     score: i32,
-    count_current_pairs: i32
+    count_current_pairs: i32,
+    count_errors: i32,
 }
 
 Shape :: struct {
@@ -121,7 +122,7 @@ main :: proc() {
     shader := rl.LoadShader("", "pixelizer.fs")
     defer rl.UnloadShader(shader)
 
-    max_shapes: i32 : 20
+    max_shapes: i32 : 5
     render_texture := rl.LoadRenderTexture(SCREEN_WIDTH, SCREEN_HEIGHT)
     defer rl.UnloadTexture(render_texture.texture)
 
@@ -188,7 +189,7 @@ main :: proc() {
                 side = side,
                 color = col,
                 radius = radius,
-                rotation_speed = rand.float32_range(-90.0, 90.0),
+                rotation_speed = rand.float32_range(-180.0, 180.0),
             })
         }
 
@@ -217,7 +218,7 @@ main :: proc() {
         log.infof("x: %v, y: %v", poly.position[0], poly.position[1])
     }
 
-    score: Score
+    score:= Score{count_current_pairs = 0}
     pair_clicked: [2]Shape
     num_clicked: i32
     res: bool
@@ -256,9 +257,7 @@ main :: proc() {
             res = check_pairs(pair_clicked)
             log.info("start eval")
             if res {
-                // found a pair:
-                // increment the score by one and delete the pair from the initial array
-                score.score += 1
+                // found a pair
                 log.info("found")
                 // Look up both before removing either.
                 i, found_i := find_index_by_id(polys[:], pair_clicked[0].id)
@@ -271,8 +270,15 @@ main :: proc() {
                     ordered_remove(&polys, i)
                     ordered_remove(&polys, j)
                 }
+            } else {
+                score.count_errors += 1
             }
             num_clicked = 0
+            score.count_current_pairs = max_shapes - i32(len(polys)/2)
+        }
+
+        if score.count_current_pairs == max_shapes{
+            score.score += 1
         }
 
         for &sh in polys {
@@ -297,9 +303,10 @@ main :: proc() {
 
         rl.DrawFPS(0,0)
         {
-            num_shapes_str := strings.clone_to_cstring(fmt.tprintf("PAIRS %v", len(polys)/2))
+            num_shapes_str := strings.clone_to_cstring(fmt.tprintf("PAIRS %v", score.count_current_pairs))
             defer delete(num_shapes_str)
-            rl.DrawFPS(0, 0)
+            num_errors_str := strings.clone_to_cstring(fmt.tprintf("ERRORS %v", score.count_errors))
+            defer delete(num_errors_str)
             rl.DrawText(num_shapes_str, 0, 20, 20, GREEN)
             pair_str := strings.clone_to_cstring(fmt.tprintf("found pair: %v", res))
             defer delete(pair_str)
@@ -323,10 +330,12 @@ main :: proc() {
                 rl.RAYWHITE)
             score_pos := rl.Vector2{610, 20}
             pair_pos := rl.Vector2{610, 50}
+            error_pos := rl.Vector2{610, 80}
             font_size: f32 = 48
             spacing: f32 = 2
             rl.DrawTextEx(font, score_str, score_pos, font_size, spacing, rl.RAYWHITE)
             rl.DrawTextEx(font, num_shapes_str, pair_pos, font_size, spacing, rl.RAYWHITE)
+            rl.DrawTextEx(font, num_errors_str, error_pos, font_size, spacing, rl.RAYWHITE)
         }
 
         rl.EndDrawing()
