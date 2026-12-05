@@ -7,7 +7,6 @@ import "core:fmt"
 import "core:math/rand"
 import rl "vendor:raylib"
 import "core:slice"
-import "core:log"
 
 FULL_SCREEN_WIDTH :: 800
 WIDTH_UI :: 200
@@ -17,8 +16,8 @@ OUTLINE_UI :: 4
 BACKGROUND_GAME :: rl.Color{ 20, 20, 20, 255 }
 BACKGROUND_UI :: rl.Color{46, 34, 47, 255}
 GREEN :: rl.Color{57, 255, 20, 255}
-MIN_SIZE :: 30
-MAX_SIZE :: 35
+MIN_SIZE :: 10
+MAX_SIZE :: 14
 
 Score :: struct {
     score: i32,
@@ -100,29 +99,15 @@ main :: proc() {
         mem.tracking_allocator_destroy(&tracking)
     }
 
-    handle, err := os.open("log.txt", {.Create, .Trunc, .Read, .Write })
-    assert(err == nil, "Failed to open log file")
-
-    file_logger := log.create_file_logger(handle)
-    defer log.destroy_file_logger(file_logger)
-
-    console_logger := log.create_console_logger()
-	defer log.destroy_console_logger(console_logger)
-
-    multi_logger := log.create_multi_logger(console_logger, file_logger)
-	defer log.destroy_multi_logger(multi_logger)
-    context.logger = multi_logger
-
-    log.info("Program started")
-
     rl.InitWindow(FULL_SCREEN_WIDTH, SCREEN_HEIGHT, "Raylib shader")
     defer rl.CloseWindow()
     rl.SetTargetFPS(60)
 
-    shader := rl.LoadShader("", "pixelizer.fs")
+    // shader := rl.LoadShader("", "pixelizer.fs")
+    shader := rl.LoadShader("", "bloom.fs")
     defer rl.UnloadShader(shader)
 
-    max_shapes: i32 : 5
+    max_shapes: i32 : 10
     render_texture := rl.LoadRenderTexture(SCREEN_WIDTH, SCREEN_HEIGHT)
     defer rl.UnloadTexture(render_texture.texture)
 
@@ -130,7 +115,7 @@ main :: proc() {
     defer delete(polys)
     cols_selected: [max_shapes * 2]rl.Color
 
-    gap:f32 = 3.0 // desired clearance in pixels
+    gap:f32 = 2.0 // desired clearance in pixels
     max_attempts := 500
 
     for i in 0..<max_shapes {
@@ -143,9 +128,9 @@ main :: proc() {
         }
 
         for shape_index in 0..<2 {
-            side := rand.int32_range(3, 7)
+            side := i32(4)//rand.int32_range(3, 7)
             if shape_index == 1 {
-                side = rand.int32_range(3, 8)
+                side = i32(4)//rand.int32_range(3, 8)
             }
             radius := rand.float32_range(MIN_SIZE, MAX_SIZE)
 
@@ -208,14 +193,14 @@ main :: proc() {
     append(&polys,Shape{
         id = max_shapes*2,
         position=rl.Vector2{rand.float32_range(f32(10), f32(SCREEN_WIDTH-10)), rand.float32_range(f32(10), f32(SCREEN_HEIGHT-10))},
-        side=rand.int32_range(3,6),
+        side=i32(4),//rand.int32_range(3,6),
         color = selected_color,
-        radius = rand.float32_range(40, 45),
+        radius = rand.float32_range(MIN_SIZE, MAX_SIZE),
         rotation_speed = rand.float32_range(-10.0, 10.0),
     })
     
     for poly in polys{
-        log.infof("x: %v, y: %v", poly.position[0], poly.position[1])
+        fmt.printfln("x: %v, y: %v", poly.position[0], poly.position[1])
     }
 
     score:= Score{count_current_pairs = 0}
@@ -223,7 +208,7 @@ main :: proc() {
     num_clicked: i32
     res: bool
 
-    font := rl.LoadFontEx("PixelifySans-VariableFont_wght.ttf", 48, nil, 0)
+    font := rl.LoadFontEx("ARCADECLASSIC.TTF", 64, nil, 0)
     
     // Main game loop
     for !rl.WindowShouldClose() {
@@ -235,15 +220,15 @@ main :: proc() {
         rl.ClearBackground(BACKGROUND_GAME)
 
         for &sh in polys {
-            if rl.CheckCollisionPointCircle(rl.GetMousePosition(), sh.position, sh.radius-5) && rl.IsMouseButtonPressed(.LEFT) {
+            if rl.CheckCollisionPointCircle(rl.GetMousePosition(), sh.position, sh.radius) && rl.IsMouseButtonPressed(.LEFT) {
                 if num_clicked == 1{
-                    log.infof("second pair collision with %v", sh)
+                    fmt.printfln("second pair collision with %v", sh)
                     sh.is_selected = true
                     pair_clicked[1] = sh
                     num_clicked += 1
                     break
                 } else {
-                    log.infof("first pair: collision with %v", sh)
+                    fmt.printfln("first pair: collision with %v", sh)
                     sh.is_selected = true
                     pair_clicked[0] = sh
                     num_clicked += 1
@@ -255,10 +240,10 @@ main :: proc() {
 
         if num_clicked == 2 {
             res = check_pairs(pair_clicked)
-            log.info("start eval")
+            fmt.printfln("start eval")
             if res {
                 // found a pair
-                log.info("found")
+                fmt.printfln("found")
                 // Look up both before removing either.
                 i, found_i := find_index_by_id(polys[:], pair_clicked[0].id)
                 j, found_j := find_index_by_id(polys[:], pair_clicked[1].id)
@@ -329,9 +314,9 @@ main :: proc() {
                 OUTLINE_UI, 
                 rl.RAYWHITE)
             score_pos := rl.Vector2{610, 20}
-            pair_pos := rl.Vector2{610, 50}
-            error_pos := rl.Vector2{610, 80}
-            font_size: f32 = 48
+            pair_pos := rl.Vector2{610, 80}
+            error_pos := rl.Vector2{610, 140}
+            font_size: f32 = 36
             spacing: f32 = 2
             rl.DrawTextEx(font, score_str, score_pos, font_size, spacing, rl.RAYWHITE)
             rl.DrawTextEx(font, num_shapes_str, pair_pos, font_size, spacing, rl.RAYWHITE)
