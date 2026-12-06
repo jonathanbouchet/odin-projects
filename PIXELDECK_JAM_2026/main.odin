@@ -94,33 +94,36 @@ main :: proc() {
     // Main game loop
     for !rl.WindowShouldClose() {
         // update 
-        dt := rl.GetTime()
         update_button(&start_button)
         update_button(&continue_button)
         update_game(&game)
 
         // render game
 
-        if game.state == .END{
+        if game.state == .END {
             draw_lost(game)
-        } else if game.state == .WIN{
+        } else if game.state == .WIN {
             draw_win(continue_button, game)
             if continue_button.state == .PRESSED{
                 game.state = .RUN
+                game.wave_start_time = 0
+                // TO DO: redraw all polygons
             }
-        } else if game.state == .INIT{
+        } else if game.state == .INIT {
             if start_button.state == .PRESSED{
                 //start game
-                game.wave_start_time = i32(dt)
-                // game.state = .RUN
+                game.wave_start_time += rl.GetFrameTime()
+                game.state = .RUN
                 draw_game(game)
                 draw_ui(game)
             } else {
                 draw_init(game)
                 draw_button(start_button, game)
             }
-        } else if game.state == .RUN {
+        } else {
             // game is running by default
+            game.state = .RUN // not sure
+            game.wave_start_time += rl.GetFrameTime()
             draw_game(game)
             draw_ui(game)
         }

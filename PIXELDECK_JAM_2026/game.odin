@@ -47,8 +47,8 @@ Game :: struct {
     render_texture: rl.RenderTexture2D,
     res: bool,
     wave: i32,
-    wave_start_time: i32,
-    max_time_per_wave: i32, //seconds
+    wave_start_time: f32,
+    max_time_per_wave: f32, //seconds
     pairs_to_find: i32,
 }
 
@@ -79,7 +79,7 @@ init_game :: proc () -> Game {
     g.font = rl.LoadFontEx("assets/ARCADECLASSIC.TTF", 64, nil, 0)
     g.score = Score{count_current_pairs = 0}
     g.wave = 1
-    g.max_time_per_wave = 10
+    g.max_time_per_wave = 10.0
 
     for i in 0..<g.max_shapes {
         col: rl.Color
@@ -172,6 +172,7 @@ update_game :: proc(game: ^Game) {
     }
     if game.wave_start_time < game.max_time_per_wave && game.score.count_current_pairs == game.pairs_to_find{
         game.state = .WIN
+        return
     }
     for &sh in game.polys {
         if rl.CheckCollisionPointCircle(rl.GetMousePosition(), sh.position, sh.radius) && rl.IsMouseButtonPressed(.LEFT) {
