@@ -26,6 +26,7 @@ Score :: struct {
 GAME_STATE :: enum {
     INIT,
     RUN,
+    WIN,
     END,
 }
 
@@ -48,6 +49,7 @@ Game :: struct {
     wave: i32,
     wave_start_time: i32,
     max_time_per_wave: i32, //seconds
+    pairs_to_find: i32,
 }
 
 check_pairs :: proc(clicked_colors: [2]Shape) -> bool {
@@ -77,8 +79,8 @@ init_game :: proc () -> Game {
     g.font = rl.LoadFontEx("assets/ARCADECLASSIC.TTF", 64, nil, 0)
     g.score = Score{count_current_pairs = 0}
     g.wave = 1
-    g.max_time_per_wave = 4
-    
+    g.max_time_per_wave = 5
+
     for i in 0..<g.max_shapes {
         col: rl.Color
         for {
@@ -159,6 +161,7 @@ init_game :: proc () -> Game {
         radius = rand.float32_range(MIN_SIZE, MAX_SIZE),
         rotation_speed = rand.float32_range(-10.0, 10.0),
     })
+    g.pairs_to_find = i32(len(g.polys)/2)
     return g
 }
 
@@ -166,6 +169,9 @@ update_game :: proc(game: ^Game) {
     if game.wave_start_time > game.max_time_per_wave{
         game.state = .END
         return
+    }
+    if game.wave_start_time < game.max_time_per_wave && game.score.count_current_pairs == game.pairs_to_find{
+        game.state = .WIN
     }
     for &sh in game.polys {
         if rl.CheckCollisionPointCircle(rl.GetMousePosition(), sh.position, sh.radius) && rl.IsMouseButtonPressed(.LEFT) {
@@ -310,6 +316,20 @@ draw_end :: proc(game: Game) {
     spacing: f32 = 2
     defer delete(wave_error_str)
     rl.DrawTextEx(game.font, wave_error_str, wave_error_pos, font_size, spacing, rl.RAYWHITE)
+    rl.EndDrawing()
+}
+
+draw_win :: proc(game: Game) {
+    rl.BeginDrawing()
+    rl.ClearBackground(rl.BLACK)
+    win_success_str := strings.clone_to_cstring(
+        fmt.tprintf("PAIRS FOUND:\n   %v out of %v", game.score.count_current_pairs, game.pairs_to_find))
+    time_success_str := strings.clone_to_cstring(fmt.tprintf("in %v", game.wave_start_time))
+    wave_win_pos := rl.Vector2{200, 300}
+    font_size: f32 = 60
+    spacing: f32 = 2
+    defer delete(win_success_str)
+    rl.DrawTextEx(game.font, win_success_str, wave_win_pos, font_size, spacing, rl.RAYWHITE)
     rl.EndDrawing()
 }
 

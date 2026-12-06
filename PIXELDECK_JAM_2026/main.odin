@@ -92,6 +92,8 @@ main :: proc() {
 
         if game.state == .END{
             draw_end(game)
+        } else if game.state == .WIN{
+            draw_win(game)
         } else if game.state == .INIT{
             if start_button.state == .PRESSED{
                 //start game
