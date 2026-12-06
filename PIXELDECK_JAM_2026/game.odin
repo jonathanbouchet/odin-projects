@@ -79,7 +79,7 @@ init_game :: proc () -> Game {
     g.font = rl.LoadFontEx("assets/ARCADECLASSIC.TTF", 64, nil, 0)
     g.score = Score{count_current_pairs = 0}
     g.wave = 1
-    g.max_time_per_wave = 5
+    g.max_time_per_wave = 10
 
     for i in 0..<g.max_shapes {
         col: rl.Color
@@ -281,6 +281,9 @@ draw_ui :: proc(game: Game) {
         wave_time_str := strings.clone_to_cstring(fmt.tprintf("TIME: %v", i32(game.wave_start_time)))
         defer delete(wave_time_str)
         rl.DrawText(wave_time_str, 0, 100, 20, GREEN)
+        game_state_str := strings.clone_to_cstring(fmt.tprintf("STATE: %v", game.state))
+        defer delete(game_state_str)
+        rl.DrawText(game_state_str, 0, 120, 20, GREEN)
 
         // draw UI after ending the shader mode, so it stays unpixelated.
         rl.DrawRectangle(
@@ -306,30 +309,32 @@ draw_ui :: proc(game: Game) {
     rl.EndDrawing()
 }
 
-draw_end :: proc(game: Game) {
+draw_lost :: proc(game: Game) {
     rl.BeginDrawing()
     rl.ClearBackground(rl.BLACK)
-    wave_error_str := strings.clone_to_cstring(
-        fmt.tprintf("PAIRS FOUND:\n   %v out of %v", game.score.count_current_pairs, len(game.polys)/2))
-    wave_error_pos := rl.Vector2{200, 300}
+    wave_lost_str := strings.clone_to_cstring(
+        fmt.tprintf("LOST, PAIRS FOUND:\n   %v out of %v", game.score.count_current_pairs, game.pairs_to_find))
+    wave_lost_pos := rl.Vector2{200, 300}
     font_size: f32 = 60
     spacing: f32 = 2
-    defer delete(wave_error_str)
-    rl.DrawTextEx(game.font, wave_error_str, wave_error_pos, font_size, spacing, rl.RAYWHITE)
+    defer delete(wave_lost_str)
+    rl.DrawTextEx(game.font, wave_lost_str, wave_lost_pos, font_size, spacing, rl.RAYWHITE)
     rl.EndDrawing()
 }
 
-draw_win :: proc(game: Game) {
+draw_win :: proc(button: Button, game: Game) {
     rl.BeginDrawing()
     rl.ClearBackground(rl.BLACK)
     win_success_str := strings.clone_to_cstring(
-        fmt.tprintf("PAIRS FOUND:\n   %v out of %v", game.score.count_current_pairs, game.pairs_to_find))
+        fmt.tprintf("WIN, PAIRS FOUND:\n     %v out of %v", game.score.count_current_pairs, game.pairs_to_find))
     time_success_str := strings.clone_to_cstring(fmt.tprintf("in %v", game.wave_start_time))
     wave_win_pos := rl.Vector2{200, 300}
     font_size: f32 = 60
     spacing: f32 = 2
     defer delete(win_success_str)
+    defer delete(time_success_str)
     rl.DrawTextEx(game.font, win_success_str, wave_win_pos, font_size, spacing, rl.RAYWHITE)
+    draw_button(button, game)
     rl.EndDrawing()
 }
 

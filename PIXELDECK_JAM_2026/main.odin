@@ -67,6 +67,7 @@ main :: proc() {
     rl.SetTargetFPS(60)
 
     game := init_game()
+    fmt.printfln("game: %v", game)
 
     for poly in game.polys{
         fmt.printfln("x: %v, y: %v", poly.position[0], poly.position[1])
@@ -81,33 +82,46 @@ main :: proc() {
         text_color_hover = GREEN,
     }
 
+    continue_button := Button{
+        position = [2]f32{300.0, 450.0}, 
+        text = "CONTINUE",
+        font_size = 40.0,
+        spacing = 2.0,
+        text_color = rl.RAYWHITE,
+        text_color_hover = GREEN,
+    }
+
     // Main game loop
     for !rl.WindowShouldClose() {
         // update 
         dt := rl.GetTime()
         update_button(&start_button)
+        update_button(&continue_button)
         update_game(&game)
 
         // render game
 
         if game.state == .END{
-            draw_end(game)
+            draw_lost(game)
         } else if game.state == .WIN{
-            draw_win(game)
+            draw_win(continue_button, game)
+            if continue_button.state == .PRESSED{
+                game.state = .RUN
+            }
         } else if game.state == .INIT{
             if start_button.state == .PRESSED{
                 //start game
                 game.wave_start_time = i32(dt)
+                // game.state = .RUN
                 draw_game(game)
                 draw_ui(game)
             } else {
                 draw_init(game)
                 draw_button(start_button, game)
             }
-        } else {
-            // game is running
+        } else if game.state == .RUN {
+            // game is running by default
             draw_game(game)
-            // render ui
             draw_ui(game)
         }
     }
