@@ -50,6 +50,11 @@ Game :: struct {
     wave_start_time: f32,
     max_time_per_wave: f32, //seconds
     pairs_to_find: i32,
+    background_music: rl.Music,
+    win_music: rl.Music,
+    lost_music: rl.Music,
+    just_won: bool,
+    just_lost: bool,
 }
 
 check_pairs :: proc(clicked_colors: [2]Shape) -> bool {
@@ -68,6 +73,90 @@ find_index_by_id :: proc(polys: []Shape, id: i32) -> (int, bool) {
     return 0, false
 }
 
+generate_polygons :: proc(g: ^Game) {
+    for i in 0..<g.max_shapes {
+        col: rl.Color
+        for {
+            col = rl.Color{u8(rand.uint32_max(255)),u8(rand.uint32_max(255)),u8(rand.uint32_max(255)), 255}
+            if col != BACKGROUND_GAME {
+                break
+            }
+        }
+
+        for shape_index in 0..<2 {
+            side := i32(4)//rand.int32_range(3, 7)
+            if shape_index == 1 {
+                side = i32(4)//rand.int32_range(3, 8)
+            }
+            radius := rand.float32_range(MIN_SIZE, MAX_SIZE)
+
+            placed := false
+            position: rl.Vector2
+
+            for attempt in 0..<g.max_attempts {
+                // Keep the whole bounding circle on screen.
+                position = rl.Vector2{
+                    rand.float32_range(radius, f32(SCREEN_WIDTH) - radius),
+                    rand.float32_range(radius, f32(SCREEN_HEIGHT) - radius),
+                }
+
+                overlaps := false
+                for existing in g.polys {
+                    dx := position.x - existing.position.x
+                    dy := position.y - existing.position.y
+                    min_distance := radius + existing.radius + g.gap
+
+                    if dx*dx + dy*dy < min_distance*min_distance {
+                        overlaps = true
+                        break
+                    }
+                }
+
+                if !overlaps {
+                    placed = true
+                    break
+                }
+            }
+
+            if !placed {
+                // The screen may be too crowded to fit another shape.
+                // Skip it, reduce the radius, or retry with a smaller gap.
+                continue
+            }
+
+            append(&g.polys, Shape{
+                id = i*2 + i32(shape_index),
+                position = position,
+                side = side,
+                color = col,
+                radius = radius,
+                rotation_speed = rand.float32_range(-180.0, 180.0),
+            })
+        }
+
+        append(&g.cols_selected, col)
+    }
+
+    // add the single shape/color
+    // make sure if does not use an existing color
+    // selected_color: rl.Color
+    for {
+        g.selected_color = rl.Color{u8(rand.uint32_max(255)),u8(rand.uint32_max(255)),u8(rand.uint32_max(255)), 255}
+        if !slice.contains(g.cols_selected[:], g.selected_color) {
+            break
+        }
+    }
+    append(&g.polys, Shape{
+        id = g.max_shapes*2,
+        position=rl.Vector2{rand.float32_range(f32(10), f32(SCREEN_WIDTH-10)), rand.float32_range(f32(10), f32(SCREEN_HEIGHT-10))},
+        side=i32(4),
+        color = g.selected_color,
+        radius = rand.float32_range(MIN_SIZE, MAX_SIZE),
+        rotation_speed = rand.float32_range(-10.0, 10.0),
+    })
+    g.pairs_to_find = i32(len(g.polys)/2)
+}
+
 init_game :: proc () -> Game {
     g: Game
     g.state = .INIT
@@ -79,7 +168,11 @@ init_game :: proc () -> Game {
     g.font = rl.LoadFontEx("assets/ARCADECLASSIC.TTF", 64, nil, 0)
     g.score = Score{count_current_pairs = 0}
     g.wave = 1
-    g.max_time_per_wave = 10.0
+    g.max_time_per_wave = INITIAL_TIME
+    g.wave_start_time = INITIAL_TIME
+    g.background_music = rl.LoadMusicStream("assets/loopThree.wav")
+    g.win_music = rl.LoadMusicStream("assets/win.wav")
+    g.lost_music = rl.LoadMusicStream("assets/loose.wav")
 
     for i in 0..<g.max_shapes {
         col: rl.Color
@@ -166,12 +259,14 @@ init_game :: proc () -> Game {
 }
 
 update_game :: proc(game: ^Game) {
-    if game.wave_start_time > game.max_time_per_wave{
-        game.state = .END
+    if game.wave_start_time <= 0 && game.score.count_current_pairs != game.pairs_to_find {
+        game.just_lost = true
+        // game.state = .END
         return
     }
-    if game.wave_start_time < game.max_time_per_wave && game.score.count_current_pairs == game.pairs_to_find{
-        game.state = .WIN
+    if game.wave_start_time > 0 && game.score.count_current_pairs == game.pairs_to_find{
+        game.just_won = true
+        // game.state = .WIN
         return
     }
     for &sh in game.polys {
@@ -214,6 +309,7 @@ update_game :: proc(game: ^Game) {
             game.score.count_errors += 1
         }
         game.num_clicked = 0
+        game.pair_clicked = {}
         game.score.count_current_pairs = game.max_shapes - i32(len(game.polys)/2)
     }
 
@@ -267,24 +363,34 @@ draw_ui :: proc(game: Game) {
     {
         num_shapes_str := strings.clone_to_cstring(fmt.tprintf("PAIRS %v", game.score.count_current_pairs))
         defer delete(num_shapes_str)
+
         num_errors_str := strings.clone_to_cstring(fmt.tprintf("ERRORS %v", game.score.count_errors))
         defer delete(num_errors_str)
         rl.DrawText(num_shapes_str, 0, 20, 20, GREEN)
+
         pair_str := strings.clone_to_cstring(fmt.tprintf("found pair: %v", game.res))
         defer delete(pair_str)
         rl.DrawText(pair_str, 0, 40, 20, GREEN)
-        score_str := strings.clone_to_cstring(fmt.tprintf("SCORE %v", game.score.score))
-        defer delete(score_str)
-        rl.DrawText(score_str, 0, 60, 20, GREEN)
+
+        wave_str := strings.clone_to_cstring(fmt.tprintf("WAVE %v", game.wave))
+        defer delete(wave_str)
+        rl.DrawText(wave_str, 0, 60, 20, GREEN)
+
         num_clicked_str := strings.clone_to_cstring(fmt.tprintf("NUM CLICKED: %v", game.num_clicked))
         defer delete(num_clicked_str)
         rl.DrawText(num_clicked_str, 0, 80, 20, GREEN)
+
         wave_time_str := strings.clone_to_cstring(fmt.tprintf("TIME: %v", i32(game.wave_start_time)))
         defer delete(wave_time_str)
         rl.DrawText(wave_time_str, 0, 100, 20, GREEN)
+
         game_state_str := strings.clone_to_cstring(fmt.tprintf("STATE: %v", game.state))
         defer delete(game_state_str)
         rl.DrawText(game_state_str, 0, 120, 20, GREEN)
+
+        pairs_str := strings.clone_to_cstring(fmt.tprintf("PAIRS: %v", game.pairs_to_find))
+        defer delete(pairs_str)
+        rl.DrawText(pairs_str, 0, 140, 20, GREEN)
 
         // draw UI after ending the shader mode, so it stays unpixelated.
         rl.DrawRectangle(
@@ -302,7 +408,7 @@ draw_ui :: proc(game: Game) {
         wave_time_pos := rl.Vector2{610, 200}
         font_size: f32 = 36
         spacing: f32 = 2
-        rl.DrawTextEx(game.font, score_str, score_pos, font_size, spacing, rl.RAYWHITE)
+        rl.DrawTextEx(game.font, wave_str, score_pos, font_size, spacing, rl.RAYWHITE)
         rl.DrawTextEx(game.font, num_shapes_str, pair_pos, font_size, spacing, rl.RAYWHITE)
         rl.DrawTextEx(game.font, num_errors_str, error_pos, font_size, spacing, rl.RAYWHITE)
         rl.DrawTextEx(game.font, wave_time_str, wave_time_pos, font_size, spacing, rl.RAYWHITE)
@@ -310,7 +416,7 @@ draw_ui :: proc(game: Game) {
     rl.EndDrawing()
 }
 
-draw_lost :: proc(game: Game) {
+draw_lost :: proc(button: Button, game: Game) {
     rl.BeginDrawing()
     rl.ClearBackground(rl.BLACK)
     wave_lost_str := strings.clone_to_cstring(
@@ -320,6 +426,13 @@ draw_lost :: proc(game: Game) {
     spacing: f32 = 2
     defer delete(wave_lost_str)
     rl.DrawTextEx(game.font, wave_lost_str, wave_lost_pos, font_size, spacing, rl.RAYWHITE)
+    game_state_str := strings.clone_to_cstring(fmt.tprintf("STATE: %v", game.state))
+    defer delete(game_state_str)
+    rl.DrawText(game_state_str, 0, 120, 20, GREEN)
+    pairs_str := strings.clone_to_cstring(fmt.tprintf("PAIRS: %v", game.pairs_to_find))
+    defer delete(pairs_str)
+    rl.DrawText(pairs_str, 0, 140, 20, GREEN)
+    draw_button(button, game)
     rl.EndDrawing()
 }
 
@@ -334,12 +447,20 @@ draw_win :: proc(button: Button, game: Game) {
     spacing: f32 = 2
     defer delete(win_success_str)
     defer delete(time_success_str)
+    game_state_str := strings.clone_to_cstring(fmt.tprintf("STATE: %v", game.state))
+    defer delete(game_state_str)
+    rl.DrawText(game_state_str, 0, 120, 20, GREEN)
+    pairs_str := strings.clone_to_cstring(fmt.tprintf("PAIRS: %v", game.pairs_to_find))
+    defer delete(pairs_str)
+    rl.DrawText(pairs_str, 0, 140, 20, GREEN)
     rl.DrawTextEx(game.font, win_success_str, wave_win_pos, font_size, spacing, rl.RAYWHITE)
     draw_button(button, game)
     rl.EndDrawing()
 }
 
 defer_delete_game :: proc(game: ^Game) {
+    rl.UpdateMusicStream(game.background_music)
+    rl.UpdateMusicStream(game.win_music)
     rl.UnloadTexture(game.render_texture.texture)
     rl.UnloadShader(game.shader)
     defer delete(game.polys)

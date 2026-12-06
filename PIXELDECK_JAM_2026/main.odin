@@ -14,6 +14,7 @@ BACKGROUND_UI :: rl.Color{46, 34, 47, 255}
 GREEN :: rl.Color{57, 255, 20, 255}
 MIN_SIZE :: 10
 MAX_SIZE :: 14
+INITIAL_TIME :: 10
 
 main :: proc() {
     // Track allocations made through context.allocator.
@@ -65,6 +66,7 @@ main :: proc() {
     rl.InitWindow(FULL_SCREEN_WIDTH, SCREEN_HEIGHT, "Raylib shader")
     defer rl.CloseWindow()
     rl.SetTargetFPS(60)
+    rl.InitAudioDevice()
 
     game := init_game()
     fmt.printfln("game: %v", game)
@@ -91,39 +93,107 @@ main :: proc() {
         text_color_hover = GREEN,
     }
 
+    restart_button := Button{
+        position = [2]f32{300.0, 450.0}, 
+        text = "RESTART",
+        font_size = 40.0,
+        spacing = 2.0,
+        text_color = rl.RAYWHITE,
+        text_color_hover = GREEN,
+    }
+
     // Main game loop
     for !rl.WindowShouldClose() {
         // update 
         update_button(&start_button)
         update_button(&continue_button)
+        update_button(&restart_button)
         update_game(&game)
 
         // render game
+        if game.state != .WIN && game.just_won {
+            rl.PlayMusicStream(game.win_music)
+            rl.SetMusicVolume(game.win_music, 0.25)
+            game.state = .WIN
+        }
+        if game.state != .END && game.just_lost {
+            rl.PlayMusicStream(game.lost_music)
+            rl.SetMusicVolume(game.lost_music, 0.25)
+            game.state = .END
+        }
 
         if game.state == .END {
-            draw_lost(game)
-        } else if game.state == .WIN {
-            draw_win(continue_button, game)
-            if continue_button.state == .PRESSED{
+            rl.UpdateMusicStream(game.lost_music)
+            rl.StopMusicStream(game.background_music)
+            draw_lost(restart_button, game)
+            if restart_button.state == .PRESSED {
+                game.score.count_current_pairs = 0
+                game.score.count_errors = 0
+                game.max_shapes = 2 // default values
+                game.wave = 1 // default values
+                game.max_time_per_wave = INITIAL_TIME // default vlaues
+                game.wave_start_time = INITIAL_TIME // default values
+
+                // delete the last pixel to be found from the previous wave
+                clear(&game.polys)
+
+                //reset the continue button state
+                restart_button.state = .ACTIVE
+                generate_polygons(&game)
                 game.state = .RUN
-                game.wave_start_time = 0
-                // TO DO: redraw all polygons
+                game.just_lost = false
+                rl.StopMusicStream(game.lost_music)
+                rl.ResumeMusicStream(game.background_music)
+            }
+        } else if game.state == .WIN {
+            rl.UpdateMusicStream(game.win_music)
+            rl.PauseMusicStream(game.background_music)
+            draw_win(continue_button, game)
+            if continue_button.state == .PRESSED {
+                game.score.count_current_pairs = 0
+                game.score.count_errors = 0
+                game.max_shapes += 2
+                game.wave += 1
+                game.wave_start_time = game.max_time_per_wave + f32(2*game.wave)
+
+                // delete the last pixel to be found from the previous wave
+                clear(&game.polys)
+
+                //reset the continue button state
+                continue_button.state = .ACTIVE
+                generate_polygons(&game)
+                game.state = .RUN
+                game.just_won = false
+                rl.StopMusicStream(game.win_music)
+                rl.ResumeMusicStream(game.background_music)
             }
         } else if game.state == .INIT {
             if start_button.state == .PRESSED{
                 //start game
-                game.wave_start_time += rl.GetFrameTime()
+                game.wave_start_time -= rl.GetFrameTime()
                 game.state = .RUN
+                rl.PlayMusicStream(game.background_music)
+                rl.SetMusicVolume(game.background_music, 0.25)
                 draw_game(game)
                 draw_ui(game)
             } else {
+                rl.UpdateMusicStream(game.background_music)
                 draw_init(game)
                 draw_button(start_button, game)
             }
-        } else {
+        } else if game.state == .RUN {
             // game is running by default
+            rl.UpdateMusicStream(game.background_music)
             game.state = .RUN // not sure
-            game.wave_start_time += rl.GetFrameTime()
+            game.wave_start_time -= rl.GetFrameTime()
+            draw_game(game)
+            draw_ui(game)
+        }
+        else {
+            // game is running by default
+            rl.UpdateMusicStream(game.background_music)
+            game.state = .RUN // not sure
+            game.wave_start_time -= rl.GetFrameTime()
             draw_game(game)
             draw_ui(game)
         }

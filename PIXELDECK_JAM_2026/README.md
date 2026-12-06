@@ -10,3 +10,6 @@
 - so the user has to remember which one to match from the previous step
 
 <img src="pictures/v0.png" width="400">
+
+### audio assets
+- https://gooseninja.itch.io/minimalistc-loops
