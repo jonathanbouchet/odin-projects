@@ -45,6 +45,9 @@ Game :: struct {
     selected_color: rl.Color,
     render_texture: rl.RenderTexture2D,
     res: bool,
+    wave: i32,
+    wave_start_time: i32,
+    max_time_per_wave: i32, //seconds
 }
 
 check_pairs :: proc(clicked_colors: [2]Shape) -> bool {
@@ -67,12 +70,14 @@ init_game :: proc () -> Game {
     g: Game
     g.state = .INIT
     g.render_texture =  rl.LoadRenderTexture(SCREEN_WIDTH, SCREEN_HEIGHT)
-    g.shader = rl.LoadShader("", "bloom.fs")
+    g.shader = rl.LoadShader("", "assets/bloom.fs")
     g.max_shapes = 2
     g.gap = 2.0
     g.max_attempts = 500
-    g.font = rl.LoadFontEx("ARCADECLASSIC.TTF", 64, nil, 0)
+    g.font = rl.LoadFontEx("assets/ARCADECLASSIC.TTF", 64, nil, 0)
     g.score = Score{count_current_pairs = 0}
+    g.wave = 1
+    g.max_time_per_wave = 4
     
     for i in 0..<g.max_shapes {
         col: rl.Color
@@ -158,6 +163,10 @@ init_game :: proc () -> Game {
 }
 
 update_game :: proc(game: ^Game) {
+    if game.wave_start_time > game.max_time_per_wave{
+        game.state = .END
+        return
+    }
     for &sh in game.polys {
         if rl.CheckCollisionPointCircle(rl.GetMousePosition(), sh.position, sh.radius) && rl.IsMouseButtonPressed(.LEFT) {
             if game.num_clicked == 1{
@@ -207,9 +216,22 @@ update_game :: proc(game: ^Game) {
 
 }
 
+draw_init :: proc(game: Game) {
+    rl.BeginDrawing()
+    rl.ClearBackground(rl.BLACK)
+    game_title_str := strings.clone_to_cstring(fmt.tprint("THE LAST PIXEL"))
+    game_title_pos := rl.Vector2{200, 300}
+    font_size: f32 = 60
+    spacing: f32 = 2
+    defer delete(game_title_str)
+    rl.DrawTextEx(game.font, game_title_str, game_title_pos, font_size, spacing, rl.RAYWHITE)
+    rl.EndDrawing()
+}
+
 draw_game :: proc(game: Game) {
     // render
     dt := rl.GetFrameTime()
+
     rl.BeginTextureMode(game.render_texture)
     rl.ClearBackground(BACKGROUND_GAME)
 
@@ -217,12 +239,6 @@ draw_game :: proc(game: Game) {
         sh.rotation += dt * sh.rotation_speed
         rl.DrawPoly(sh.position, sh.side, sh.radius, sh.rotation, sh.color)
     }
-
-    rl.EndTextureMode()
-
-}
-
-draw_ui :: proc(game: Game) {
     rl.EndTextureMode()
 
     // Draw the window: clear it, then draw the game through the shader.
@@ -237,7 +253,9 @@ draw_ui :: proc(game: Game) {
         rl.WHITE,
     )
     rl.EndShaderMode()
+}
 
+draw_ui :: proc(game: Game) {
     rl.DrawFPS(0,0)
     {
         num_shapes_str := strings.clone_to_cstring(fmt.tprintf("PAIRS %v", game.score.count_current_pairs))
@@ -254,6 +272,9 @@ draw_ui :: proc(game: Game) {
         num_clicked_str := strings.clone_to_cstring(fmt.tprintf("NUM CLICKED: %v", game.num_clicked))
         defer delete(num_clicked_str)
         rl.DrawText(num_clicked_str, 0, 80, 20, GREEN)
+        wave_time_str := strings.clone_to_cstring(fmt.tprintf("TIME: %v", i32(game.wave_start_time)))
+        defer delete(wave_time_str)
+        rl.DrawText(wave_time_str, 0, 100, 20, GREEN)
 
         // draw UI after ending the shader mode, so it stays unpixelated.
         rl.DrawRectangle(
@@ -268,19 +289,28 @@ draw_ui :: proc(game: Game) {
         score_pos := rl.Vector2{610, 20}
         pair_pos := rl.Vector2{610, 80}
         error_pos := rl.Vector2{610, 140}
+        wave_time_pos := rl.Vector2{610, 200}
         font_size: f32 = 36
         spacing: f32 = 2
         rl.DrawTextEx(game.font, score_str, score_pos, font_size, spacing, rl.RAYWHITE)
         rl.DrawTextEx(game.font, num_shapes_str, pair_pos, font_size, spacing, rl.RAYWHITE)
         rl.DrawTextEx(game.font, num_errors_str, error_pos, font_size, spacing, rl.RAYWHITE)
+        rl.DrawTextEx(game.font, wave_time_str, wave_time_pos, font_size, spacing, rl.RAYWHITE)
     }
-
     rl.EndDrawing()
-
 }
 
-end_game :: proc() {
-
+draw_end :: proc(game: Game) {
+    rl.BeginDrawing()
+    rl.ClearBackground(rl.BLACK)
+    wave_error_str := strings.clone_to_cstring(
+        fmt.tprintf("PAIRS FOUND:\n   %v out of %v", game.score.count_current_pairs, len(game.polys)/2))
+    wave_error_pos := rl.Vector2{200, 300}
+    font_size: f32 = 60
+    spacing: f32 = 2
+    defer delete(wave_error_str)
+    rl.DrawTextEx(game.font, wave_error_str, wave_error_pos, font_size, spacing, rl.RAYWHITE)
+    rl.EndDrawing()
 }
 
 defer_delete_game :: proc(game: ^Game) {

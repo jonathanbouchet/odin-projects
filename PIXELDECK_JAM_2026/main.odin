@@ -72,18 +72,42 @@ main :: proc() {
         fmt.printfln("x: %v, y: %v", poly.position[0], poly.position[1])
     }
 
+    start_button := Button{
+        position = [2]f32{350.0, 400.0}, 
+        text = "START",
+        font_size = 40.0,
+        spacing = 2.0,
+        text_color = rl.RAYWHITE,
+        text_color_hover = GREEN,
+    }
+
     // Main game loop
     for !rl.WindowShouldClose() {
         // update 
-        dt := rl.GetFrameTime()
+        dt := rl.GetTime()
+        update_button(&start_button)
         update_game(&game)
 
         // render game
-        draw_game(game)
 
-        // rendeer ui
-        draw_ui(game)
-
+        if game.state == .END{
+            draw_end(game)
+        } else if game.state == .INIT{
+            if start_button.state == .PRESSED{
+                //start game
+                game.wave_start_time = i32(dt)
+                draw_game(game)
+                draw_ui(game)
+            } else {
+                draw_init(game)
+                draw_button(start_button, game)
+            }
+        } else {
+            // game is running
+            draw_game(game)
+            // render ui
+            draw_ui(game)
+        }
     }
     defer_delete_game(&game)
 }

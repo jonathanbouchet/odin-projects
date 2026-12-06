@@ -9,12 +9,16 @@ BUTTON_STATE :: enum{
 }
 
 Button :: struct {
-    position: rl.Vector2,
-    textures: [2]rl.Texture2D,
-    rotation: f32,
-    scale: f32,
+    position: [2]f32,
+    size: [2]i32,
+    font_size: f32,
+    spacing: f32,
     state_changed: bool,
 	state: BUTTON_STATE,
+    text: cstring,
+    text_color: rl.Color, 
+    text_color_hover: rl.Color,
+    current_color: rl.Color,
 }
 
 button_rect :: proc(b: Button) -> rl.Rectangle {
@@ -22,20 +26,36 @@ button_rect :: proc(b: Button) -> rl.Rectangle {
     - return the Rectangle associated to that button
     - used for check if mouse has clicked the button
     */
-    return rl.Rectangle{b.position.x, b.position.y, f32(b.textures[0].width), f32(b.textures[0].height)}
+    size := rl.MeasureText(b.text, i32(b.font_size))
+    return rl.Rectangle{f32(b.position[0]), f32(b.position[1]), f32(size), f32(b.font_size)}
 }
 
 update_button :: proc(b: ^Button) {
     // update mouse state if clicked
-    if rl.CheckCollisionPointRec(rl.GetMousePosition(), button_rect(b^)) && rl.IsMouseButtonPressed(.LEFT) {
-        b.state_changed = !b.state_changed
-		if b.state == .ACTIVE{
-			b.state = .PRESSED
-		} else {
-			b.state = .ACTIVE
-		}
-        fmt.printfln("current state: %v", b.state_changed)
+    b.current_color = b.text_color
+    if rl.CheckCollisionPointRec(rl.GetMousePosition(), button_rect(b^)){
+        b.current_color = b.text_color_hover
+        if rl.IsMouseButtonPressed(.LEFT) {
+            b.state_changed = !b.state_changed
+            if b.state == .ACTIVE{
+                b.state = .PRESSED
+            } else {
+                b.state = .ACTIVE
+            }
+            fmt.printfln("current state: %v", b.state_changed)
+        }
     }
+}
+
+draw_button :: proc(b: Button, game: Game) {
+    rl.DrawTextEx(
+        game.font, 
+        b.text, 
+        rl.Vector2{b.position[0], b.position[1]}, 
+        b.font_size, 
+        b.spacing,
+        b.current_color
+    )
 }
 
 UI :: struct {
