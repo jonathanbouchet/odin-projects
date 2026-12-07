@@ -14,7 +14,7 @@ out vec4 finalColor;
 // NOTE: Add here your custom variables
 
 const vec2 size = vec2(600, 600);   // Framebuffer size
-const float samples = 15.0;//15.0;          // Pixels per axis; higher = bigger glow, worse performance
+const float samples = 30.0;//15.0;          // Pixels per axis; higher = bigger glow, worse performance
 const float quality = 0.5;//1.5;          // Defines size factor: Lower = smaller glow, better quality
 
 void main()

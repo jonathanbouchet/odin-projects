@@ -9,11 +9,11 @@ WIDTH_UI :: 200
 SCREEN_WIDTH :: 600
 SCREEN_HEIGHT :: 600
 OUTLINE_UI :: 4
-BACKGROUND_GAME :: rl.Color{ 20, 20, 20, 255 }
+BACKGROUND_GAME :: rl.Color{ 10, 10, 10, 255 }
 BACKGROUND_UI :: rl.Color{46, 34, 47, 255}
 GREEN :: rl.Color{57, 255, 20, 255}
-MIN_SIZE :: 10
-MAX_SIZE :: 14
+MIN_SIZE :: 15
+MAX_SIZE :: 25
 INITIAL_TIME :: 10
 
 main :: proc() {
@@ -82,24 +82,27 @@ main :: proc() {
         spacing = 2.0,
         text_color = rl.RAYWHITE,
         text_color_hover = GREEN,
+        state = .ACTIVE,
     }
 
     continue_button := Button{
-        position = [2]f32{300.0, 450.0}, 
+        position = [2]f32{320.0, 450.0}, 
         text = "CONTINUE",
         font_size = 40.0,
         spacing = 2.0,
         text_color = rl.RAYWHITE,
         text_color_hover = GREEN,
+        state = .ACTIVE,
     }
 
     restart_button := Button{
-        position = [2]f32{300.0, 450.0}, 
+        position = [2]f32{320.0, 450.0}, 
         text = "RESTART",
         font_size = 40.0,
         spacing = 2.0,
         text_color = rl.RAYWHITE,
         text_color_hover = GREEN,
+        state = .ACTIVE,
     }
 
     // Main game loop
@@ -112,19 +115,23 @@ main :: proc() {
 
         // render game
         if game.state != .WIN && game.just_won {
+            rl.PauseMusicStream(game.background_music)
             rl.PlayMusicStream(game.win_music)
-            rl.SetMusicVolume(game.win_music, 0.25)
+            rl.SetMusicVolume(game.win_music, 0.5)
             game.state = .WIN
-        }
-        if game.state != .END && game.just_lost {
+        } else if game.state != .END && game.just_lost {
+            rl.StopMusicStream(game.background_music)
             rl.PlayMusicStream(game.lost_music)
-            rl.SetMusicVolume(game.lost_music, 0.25)
+            rl.SetMusicVolume(game.lost_music, 0.5)
             game.state = .END
+        }
+        else {
         }
 
         if game.state == .END {
+            fmt.printfln("in game.state == .END")
             rl.UpdateMusicStream(game.lost_music)
-            rl.StopMusicStream(game.background_music)
+            fmt.printfln("restart button: %v", restart_button)
             draw_lost(restart_button, game)
             if restart_button.state == .PRESSED {
                 game.score.count_current_pairs = 0
@@ -139,15 +146,16 @@ main :: proc() {
 
                 //reset the continue button state
                 restart_button.state = .ACTIVE
+                continue_button.state = .ACTIVE
                 generate_polygons(&game)
                 game.state = .RUN
                 game.just_lost = false
                 rl.StopMusicStream(game.lost_music)
-                rl.ResumeMusicStream(game.background_music)
+                rl.PlayMusicStream(game.background_music) // Start it again after StopMusicStream
             }
         } else if game.state == .WIN {
             rl.UpdateMusicStream(game.win_music)
-            rl.PauseMusicStream(game.background_music)
+            fmt.printfln("contine button: %v", continue_button)
             draw_win(continue_button, game)
             if continue_button.state == .PRESSED {
                 game.score.count_current_pairs = 0
@@ -161,6 +169,7 @@ main :: proc() {
 
                 //reset the continue button state
                 continue_button.state = .ACTIVE
+                restart_button.state = .ACTIVE
                 generate_polygons(&game)
                 game.state = .RUN
                 game.just_won = false
@@ -173,7 +182,7 @@ main :: proc() {
                 game.wave_start_time -= rl.GetFrameTime()
                 game.state = .RUN
                 rl.PlayMusicStream(game.background_music)
-                rl.SetMusicVolume(game.background_music, 0.25)
+                rl.SetMusicVolume(game.background_music, 0.5)
                 draw_game(game)
                 draw_ui(game)
             } else {
@@ -184,7 +193,6 @@ main :: proc() {
         } else if game.state == .RUN {
             // game is running by default
             rl.UpdateMusicStream(game.background_music)
-            game.state = .RUN // not sure
             game.wave_start_time -= rl.GetFrameTime()
             draw_game(game)
             draw_ui(game)
