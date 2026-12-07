@@ -13,3 +13,11 @@
 
 ### audio assets
 - https://gooseninja.itch.io/minimalistc-loops
+
+### 2026-12-07
+- game is deployed on itch and submitted to the JAM: https://jonathanbouchet.itch.io/the-last-pixel
+
+<img src="pictures/final-init.png" width="400">
+
+<img src="pictures/final-wave-5.png" width="400">
+

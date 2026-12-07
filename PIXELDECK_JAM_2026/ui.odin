@@ -1,6 +1,5 @@
 package main
 
-import "core:fmt"
 import rl "vendor:raylib"
 
 BUTTON_STATE :: enum{
@@ -54,7 +53,7 @@ draw_button :: proc(b: Button, game: Game) {
         rl.Vector2{b.position[0], b.position[1]}, 
         b.font_size, 
         b.spacing,
-        b.current_color
+        b.current_color,
     )
 }
 

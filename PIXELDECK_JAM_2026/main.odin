@@ -120,8 +120,7 @@ main :: proc() {
             rl.PlayMusicStream(game.lost_music)
             rl.SetMusicVolume(game.lost_music, 0.5)
             game.state = .END
-        }
-        else {
+        } else {
         }
 
         if game.state == .END {
@@ -192,8 +191,7 @@ main :: proc() {
             game.wave_start_time -= rl.GetFrameTime()
             draw_game(game)
             draw_ui(game)
-        }
-        else {
+        } else {
             // game is running by default
             rl.UpdateMusicStream(game.background_music)
             game.state = .RUN // not sure
