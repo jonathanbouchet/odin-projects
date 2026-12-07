@@ -42,7 +42,7 @@ update_button :: proc(b: ^Button) {
             } else {
                 b.state = .ACTIVE
             }
-            fmt.printfln("current state: %v", b.state_changed)
+            // fmt.printfln("current state: %v", b.state_changed)
         }
     }
 }

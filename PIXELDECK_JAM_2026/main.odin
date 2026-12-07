@@ -69,11 +69,7 @@ main :: proc() {
     rl.InitAudioDevice()
 
     game := init_game()
-    fmt.printfln("game: %v", game)
-
-    for poly in game.polys{
-        fmt.printfln("x: %v, y: %v", poly.position[0], poly.position[1])
-    }
+    // fmt.printfln("game: %v", game)
 
     start_button := Button{
         position = [2]f32{350.0, 400.0}, 
@@ -129,9 +125,9 @@ main :: proc() {
         }
 
         if game.state == .END {
-            fmt.printfln("in game.state == .END")
+            // fmt.printfln("in game.state == .END")
             rl.UpdateMusicStream(game.lost_music)
-            fmt.printfln("restart button: %v", restart_button)
+            // fmt.printfln("restart button: %v", restart_button)
             draw_lost(restart_button, game)
             if restart_button.state == .PRESSED {
                 game.score.count_current_pairs = 0
@@ -155,7 +151,7 @@ main :: proc() {
             }
         } else if game.state == .WIN {
             rl.UpdateMusicStream(game.win_music)
-            fmt.printfln("contine button: %v", continue_button)
+            // fmt.printfln("contine button: %v", continue_button)
             draw_win(continue_button, game)
             if continue_button.state == .PRESSED {
                 game.score.count_current_pairs = 0

@@ -173,86 +173,8 @@ init_game :: proc () -> Game {
     g.win_music = rl.LoadMusicStream("assets/win.wav")
     g.lost_music = rl.LoadMusicStream("assets/loose.wav")
 
-    for i in 0..<g.max_shapes {
-        col: rl.Color
-        for {
-            col = rl.Color{u8(rand.uint32_max(255)),u8(rand.uint32_max(255)),u8(rand.uint32_max(255)), 255}
-            if col != BACKGROUND_GAME {
-                break
-            }
-        }
+    generate_polygons(&g)
 
-        for shape_index in 0..<2 {
-            side := i32(4)//rand.int32_range(3, 7)
-            if shape_index == 1 {
-                side = i32(4)//rand.int32_range(3, 8)
-            }
-            radius := rand.float32_range(MIN_SIZE, MAX_SIZE)
-
-            placed := false
-            position: rl.Vector2
-
-            for attempt in 0..<g.max_attempts {
-                // Keep the whole bounding circle on screen.
-                position = rl.Vector2{
-                    rand.float32_range(radius, f32(SCREEN_WIDTH) - radius),
-                    rand.float32_range(radius, f32(SCREEN_HEIGHT) - radius),
-                }
-
-                overlaps := false
-                for existing in g.polys {
-                    dx := position.x - existing.position.x
-                    dy := position.y - existing.position.y
-                    min_distance := radius + existing.radius + g.gap
-
-                    if dx*dx + dy*dy < min_distance*min_distance {
-                        overlaps = true
-                        break
-                    }
-                }
-
-                if !overlaps {
-                    placed = true
-                    break
-                }
-            }
-
-            if !placed {
-                // The screen may be too crowded to fit another shape.
-                // Skip it, reduce the radius, or retry with a smaller gap.
-                continue
-            }
-
-            append(&g.polys, Shape{
-                id = i*2 + i32(shape_index),
-                position = position,
-                side = side,
-                color = col,
-                radius = radius,
-                rotation_speed = rand.float32_range(-180.0, 180.0),
-            })
-        }
-
-        append(&g.cols_selected, col)
-    }
-
-    // add the single shape/color
-    // make sure if does not use an existing color
-    for {
-        g.selected_color = rl.Color{u8(rand.uint32_max(255)),u8(rand.uint32_max(255)),u8(rand.uint32_max(255)), 255}
-        if !slice.contains(g.cols_selected[:], g.selected_color) {
-            break
-        }
-    }
-    append(&g.polys, Shape{
-        id = g.max_shapes*2,
-        position=rl.Vector2{rand.float32_range(f32(10), f32(SCREEN_WIDTH-10)), rand.float32_range(f32(10), f32(SCREEN_HEIGHT-10))},
-        side=i32(4),
-        color = g.selected_color,
-        radius = rand.float32_range(MIN_SIZE, MAX_SIZE),
-        rotation_speed = rand.float32_range(-10.0, 10.0),
-    })
-    g.pairs_to_find = i32(len(g.polys)/2)
     return g
 }
 
@@ -275,17 +197,17 @@ update_game :: proc(game: ^Game) {
         game.just_lost = true
         return
     }
-    
+
     for &sh in game.polys {
         if rl.CheckCollisionPointCircle(rl.GetMousePosition(), sh.position, sh.radius) && rl.IsMouseButtonPressed(.LEFT) {
             if game.num_clicked == 1{
-                fmt.printfln("second pair collision with %v", sh)
+                // fmt.printfln("second pair collision with %v", sh)
                 sh.is_selected = true
                 game.pair_clicked[1] = sh
                 game.num_clicked += 1
                 break
             } else {
-                fmt.printfln("first pair: collision with %v", sh)
+                // fmt.printfln("first pair: collision with %v", sh)
                 sh.is_selected = true
                 game.pair_clicked[0] = sh
                 game.num_clicked += 1
@@ -297,10 +219,10 @@ update_game :: proc(game: ^Game) {
 
     if game.num_clicked == 2 {
         game.res = check_pairs(game.pair_clicked)
-        fmt.printfln("start eval")
+        // fmt.printfln("start eval")
         if game.res {
             // found a pair
-            fmt.printfln("found")
+            // fmt.printfln("found")
             // Look up both before removing either.
             i, found_i := find_index_by_id(game.polys[:], game.pair_clicked[0].id)
             j, found_j := find_index_by_id(game.polys[:], game.pair_clicked[1].id)
