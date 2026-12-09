@@ -8,14 +8,73 @@ import "core:encoding/json"
 
 WIDTH :: 600
 HEIGHT :: 600
+TEXTURE_WIDTH :: 128
 BACKGROUND :: rl.Color{20, 20, 20, 255}
 GREEN :: rl.Color{57, 255, 20, 255}
 
 Frames_Data :: struct {
-    idle_shadow: string,
-    idle: string,
-    walk: string,
-    walk_shadow: string,
+    idle_shadow: cstring,
+    idle: cstring,
+    walk: cstring,
+    walk_shadow: cstring,
+}
+
+Animation_name :: enum {
+    IDLE,
+    RUN,
+    IDLE_SHADOW,
+    RUN_SHADOW,
+}
+
+Animation :: struct {
+    texture: rl.Texture2D,
+    num_frames: int,
+    frame_timer: f32,
+    current_frame: int,
+    frame_length: f32,
+    frame_width: f32,
+    frame_height: f32,
+    name: Animation_name,
+}
+
+update_animation :: proc(a: ^Animation, dt: f32){
+    a.frame_timer += dt
+        if a.frame_timer > a.frame_length {
+            a.current_frame += 1
+            a.frame_timer = 0
+            if a.current_frame >= a.num_frames {
+                a.current_frame = 0
+            }
+        }
+}
+
+draw :: proc(a: Animation, pos: rl.Vector2, flip: bool){
+    // this draws a part of a texture
+    source := rl.Rectangle{
+        x=f32(a.current_frame) * a.frame_width,
+        y=0,
+        width=a.frame_width,
+        height=a.frame_height,
+    }
+  
+    if flip {
+        source.width = -source.width
+    }
+
+    dest :=  rl.Rectangle{
+        x=pos.x,
+        y=pos.y,
+        width=a.frame_width,
+        height=a.frame_height,
+    }
+    // dest := rl.Rectangle{
+    //     f32(WIDTH/2 - TEXTURE_WIDTH/2), 
+    //     f32(HEIGHT/2 - TEXTURE_WIDTH/2), 
+    //     TEXTURE_WIDTH, 
+    //     TEXTURE_WIDTH
+    // }
+    origin := rl.Vector2{0, 0}
+    rl.DrawTexturePro(a.texture, source, dest, origin, 0 , rl.RAYWHITE)
 }
 
 read_input_data :: proc(filepath: string, $T: typeid) -> T {
@@ -102,16 +161,38 @@ main :: proc() {
     fmt.println(typeid_of(type_of(data))) 
     fmt.printfln("data: %v", data)
 
-    src := rl.Rectangle{0, 0, 128, 128}
-    dest := rl.Rectangle{WIDTH/2, HEIGHT/2, 128, 128}
+    texture := rl.LoadTexture(data.idle)
+    srcrec := rl.Rectangle{}//{0, 0, TEXTURE_WIDTH, TEXTURE_WIDTH}
+    destrec := rl.Rectangle{
+        f32(WIDTH/2 - TEXTURE_WIDTH/2), 
+        f32(HEIGHT/2 - TEXTURE_WIDTH/2), 
+        128, 
+        128,
+    }
+    dest := rl.Vector2{f32(WIDTH/2 - TEXTURE_WIDTH/2), f32(HEIGHT/2 - TEXTURE_WIDTH/2), }
+    rotation :f32 = 0
+    origin := rl.Vector2{0, 0}
+
+    south_anim := Animation{
+        texture=texture,
+        num_frames=10,
+        current_frame=0,
+        frame_length=f32(0.1),
+        frame_width = TEXTURE_WIDTH,
+        frame_height = TEXTURE_WIDTH,
+        name = .IDLE_SHADOW,
+    }
     
     for !rl.WindowShouldClose(){
         //update
+        dt := rl.GetFrameTime()
+        update_animation(&south_anim, dt)
 
         //render
         rl.BeginDrawing()
         rl.ClearBackground(BACKGROUND)
-        src:= rl.Rectangle{0, 0, 128, 128}
+        // rl.DrawTexturePro(texture, srcrec, destrec, origin, 0 , rl.RAYWHITE)
+        draw(south_anim, dest, false)
         draw_debug()
         rl.EndDrawing()
     }
