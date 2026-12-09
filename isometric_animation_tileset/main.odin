@@ -9,6 +9,7 @@ import "core:encoding/json"
 WIDTH :: 600
 HEIGHT :: 600
 TEXTURE_WIDTH :: 128
+ANIM_SPEED_FACTOR :: 4
 BACKGROUND :: rl.Color{20, 20, 20, 255}
 GREEN :: rl.Color{57, 255, 20, 255}
 
@@ -38,7 +39,7 @@ Animation :: struct {
 }
 
 update_animation :: proc(a: ^Animation, dt: f32){
-    a.frame_timer += dt
+    a.frame_timer += dt * ANIM_SPEED_FACTOR
         if a.frame_timer > a.frame_length {
             a.current_frame += 1
             a.frame_timer = 0
@@ -48,11 +49,12 @@ update_animation :: proc(a: ^Animation, dt: f32){
         }
 }
 
-draw :: proc(a: Animation, pos: rl.Vector2, origin: rl.Vector2, flip: bool){
+draw :: proc(a: Animation, pos: rl.Vector2, origin: rl.Vector2, dest_scale_factor: f32, flip: bool){
     // this draws a part of a texture
     source := rl.Rectangle{
         x=f32(a.current_frame) * a.frame_width,
-        y=0,
+        y=128, // TO DO: should be a parameter that points to the row in te tilesheet, i.e. a given direction
+        // so it needs a mapping {"S": 0, "SW":1} then points to texture_width * mapping["S"]
         width=a.frame_width,
         height=a.frame_height,
     }
@@ -64,8 +66,8 @@ draw :: proc(a: Animation, pos: rl.Vector2, origin: rl.Vector2, flip: bool){
     dest := rl.Rectangle{
         x=pos.x,
         y=pos.y,
-        width=a.frame_width,
-        height=a.frame_height,
+        width=a.frame_width * dest_scale_factor,
+        height=a.frame_height * dest_scale_factor,
     }
     rl.DrawTexturePro(a.texture, source, dest, origin, 0 , rl.RAYWHITE)
 }
@@ -158,8 +160,9 @@ main :: proc() {
     fmt.println(typeid_of(type_of(data))) 
     fmt.printfln("data: %v", data)
 
-    texture := rl.LoadTexture(data.idle)
-    dest := rl.Vector2{f32(WIDTH/2 - TEXTURE_WIDTH/2), f32(HEIGHT/2 - TEXTURE_WIDTH/2), }
+    texture := rl.LoadTexture(data.walk)
+    scale_factor: f32= 2.0
+    dest := rl.Vector2{f32(WIDTH/2 - scale_factor*TEXTURE_WIDTH/2), f32(HEIGHT/2 - scale_factor*TEXTURE_WIDTH/2), }
     rotation :f32 = 0
     origin := rl.Vector2{0, 0}
 
@@ -182,7 +185,7 @@ main :: proc() {
         //render
         rl.BeginDrawing()
         rl.ClearBackground(BACKGROUND)
-        draw(south_anim, dest, origin, false)
+        draw(south_anim, dest, origin, scale_factor, false)
         draw_debug()
         rl.EndDrawing()
     }
