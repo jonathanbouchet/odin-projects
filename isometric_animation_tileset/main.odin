@@ -48,7 +48,7 @@ update_animation :: proc(a: ^Animation, dt: f32){
         }
 }
 
-draw :: proc(a: Animation, pos: rl.Vector2, flip: bool){
+draw :: proc(a: Animation, pos: rl.Vector2, origin: rl.Vector2, flip: bool){
     // this draws a part of a texture
     source := rl.Rectangle{
         x=f32(a.current_frame) * a.frame_width,
@@ -61,19 +61,12 @@ draw :: proc(a: Animation, pos: rl.Vector2, flip: bool){
         source.width = -source.width
     }
 
-    dest :=  rl.Rectangle{
+    dest := rl.Rectangle{
         x=pos.x,
         y=pos.y,
         width=a.frame_width,
         height=a.frame_height,
     }
-    // dest := rl.Rectangle{
-    //     f32(WIDTH/2 - TEXTURE_WIDTH/2), 
-    //     f32(HEIGHT/2 - TEXTURE_WIDTH/2), 
-    //     TEXTURE_WIDTH, 
-    //     TEXTURE_WIDTH
-    // }
-    origin := rl.Vector2{0, 0}
     rl.DrawTexturePro(a.texture, source, dest, origin, 0 , rl.RAYWHITE)
 }
 
@@ -158,17 +151,14 @@ main :: proc() {
     rl.SetTargetFPS(60)
 
     data := read_input_data("frames.json", Frames_Data)
+    defer delete(data.walk)
+    defer delete(data.walk_shadow)
+    defer delete(data.idle)
+    defer delete(data.idle_shadow)
     fmt.println(typeid_of(type_of(data))) 
     fmt.printfln("data: %v", data)
 
     texture := rl.LoadTexture(data.idle)
-    srcrec := rl.Rectangle{}//{0, 0, TEXTURE_WIDTH, TEXTURE_WIDTH}
-    destrec := rl.Rectangle{
-        f32(WIDTH/2 - TEXTURE_WIDTH/2), 
-        f32(HEIGHT/2 - TEXTURE_WIDTH/2), 
-        128, 
-        128,
-    }
     dest := rl.Vector2{f32(WIDTH/2 - TEXTURE_WIDTH/2), f32(HEIGHT/2 - TEXTURE_WIDTH/2), }
     rotation :f32 = 0
     origin := rl.Vector2{0, 0}
@@ -182,6 +172,7 @@ main :: proc() {
         frame_height = TEXTURE_WIDTH,
         name = .IDLE_SHADOW,
     }
+    defer rl.UnloadTexture(south_anim.texture)
     
     for !rl.WindowShouldClose(){
         //update
@@ -191,8 +182,7 @@ main :: proc() {
         //render
         rl.BeginDrawing()
         rl.ClearBackground(BACKGROUND)
-        // rl.DrawTexturePro(texture, srcrec, destrec, origin, 0 , rl.RAYWHITE)
-        draw(south_anim, dest, false)
+        draw(south_anim, dest, origin, false)
         draw_debug()
         rl.EndDrawing()
     }
