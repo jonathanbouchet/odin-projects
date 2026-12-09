@@ -1,0 +1,6 @@
+{
+    "idle_shadow": "assets/scorpion_idle_shadow.png",
+    "idle": "assets/scorpion_idle.png",
+    "walk_shadow": "assets/scorpion_walk_shadow.png",
+    "walk": "assets/scorpion_walk.png"
+}
