@@ -91,9 +91,9 @@ draw_ui :: proc(game: Game) {
     defer delete(player_hp_str)
     defer delete(player_mp_str)
     player_hp_str_pos := rl.Vector2{WIDTH + 10, 100}
-    player_mp_str_pos := rl.Vector2{WIDTH + 10, 120}
-    font_size: f32 = 20
-    spacing: f32 = 2
+    player_mp_str_pos := rl.Vector2{WIDTH + 10, 140}
+    font_size: f32 = 40
+    spacing: f32 = 1
     rl.DrawTextEx(game.ui.font, player_hp_str, player_hp_str_pos, font_size, spacing, rl.DARKGRAY)
     rl.DrawTextEx(game.ui.font, player_mp_str, player_mp_str_pos, font_size, spacing, rl.DARKGRAY)
 

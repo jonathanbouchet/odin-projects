@@ -126,7 +126,7 @@ main :: proc() {
 
 	ui_main: Ui_Main = {
 		ui_container = rl.Rectangle{f32(WIDTH), 0, f32(WIDTH_UI), HEIGHT},
-		font = rl.LoadFontEx("assets/fonts/pixantiqua.ttf", 48, nil, 0),
+		font = rl.LoadFontEx("assets/fonts/ARCADECLASSIC.TTF", 64, nil, 0),
 		minimap = MiniMap {
 			textures = 
 			[4]rl.Texture2D{
