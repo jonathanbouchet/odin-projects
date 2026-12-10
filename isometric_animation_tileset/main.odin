@@ -6,18 +6,18 @@ import "core:fmt"
 import rl "vendor:raylib"
 import "core:encoding/json"
 
-WIDTH :: 600
-HEIGHT :: 600
-TEXTURE_WIDTH :: 128
+WIDTH :: 400
+HEIGHT :: 400
+TEXTURE_WIDTH :: 64
 ANIM_SPEED_FACTOR :: 4
+ICON_WIDTH :: 20
 BACKGROUND :: rl.Color{20, 20, 20, 255}
 GREEN :: rl.Color{57, 255, 20, 255}
 
 Frames_Data :: struct {
-    idle_shadow: cstring,
-    idle: cstring,
-    walk: cstring,
-    walk_shadow: cstring,
+    scorpion_walk: cstring,
+    hoverbike_fly: cstring,
+    brawler_run: cstring,
 }
 
 Animation_name :: enum {
@@ -38,8 +38,8 @@ Animation :: struct {
     name: Animation_name,
 }
 
-update_animation :: proc(a: ^Animation, dt: f32){
-    a.frame_timer += dt * ANIM_SPEED_FACTOR
+update_animation :: proc(a: ^Animation, anim_speed_factor: f32, dt: f32){
+    a.frame_timer += dt * anim_speed_factor
         if a.frame_timer > a.frame_length {
             a.current_frame += 1
             a.frame_timer = 0
@@ -49,11 +49,11 @@ update_animation :: proc(a: ^Animation, dt: f32){
         }
 }
 
-draw :: proc(a: Animation, pos: rl.Vector2, origin: rl.Vector2, dest_scale_factor: f32, flip: bool){
+draw :: proc(a: Animation, row_anim: i32, pos: rl.Vector2, origin: rl.Vector2, dest_scale_factor: f32, flip: bool){
     // this draws a part of a texture
     source := rl.Rectangle{
         x=f32(a.current_frame) * a.frame_width,
-        y=128, // TO DO: should be a parameter that points to the row in te tilesheet, i.e. a given direction
+        y=f32(row_anim)*a.frame_width, // TO DO: should be a parameter that points to the row in te tilesheet, i.e. a given direction
         // so it needs a mapping {"S": 0, "SW":1} then points to texture_width * mapping["S"]
         width=a.frame_width,
         height=a.frame_height,
@@ -153,16 +153,15 @@ main :: proc() {
     rl.SetTargetFPS(60)
 
     data := read_input_data("frames.json", Frames_Data)
-    defer delete(data.walk)
-    defer delete(data.walk_shadow)
-    defer delete(data.idle)
-    defer delete(data.idle_shadow)
-    fmt.println(typeid_of(type_of(data))) 
+    defer delete(data.scorpion_walk)
+    defer delete(data.hoverbike_fly)
+    defer delete(data.brawler_run)
     fmt.printfln("data: %v", data)
 
-    texture := rl.LoadTexture(data.walk)
+    texture := rl.LoadTexture(data.brawler_run)
+    defer rl.UnloadTexture(texture)
     scale_factor: f32= 2.0
-    dest := rl.Vector2{f32(WIDTH/2 - scale_factor*TEXTURE_WIDTH/2), f32(HEIGHT/2 - scale_factor*TEXTURE_WIDTH/2), }
+    // dest := rl.Vector2{f32(WIDTH/2 - scale_factor*TEXTURE_WIDTH/2), f32(HEIGHT/2 - scale_factor*TEXTURE_WIDTH/2), }
     rotation :f32 = 0
     origin := rl.Vector2{0, 0}
 
@@ -175,17 +174,96 @@ main :: proc() {
         frame_height = TEXTURE_WIDTH,
         name = .IDLE_SHADOW,
     }
-    defer rl.UnloadTexture(south_anim.texture)
+
+    button_up: cstring = "#81#ICON_BOX_TOP"
+    button_up_right: cstring = "#82#ICON_BOX_TOP_RIGHT"
+    button_right: cstring = "#83#ICON_BOX_RIGHT"
+    button_bottom_right: cstring = "#84#ICON_BOX_BOTTOM_RIGHT"
+    button_down: cstring = "#85#ICON_BOX_BOTTOM"
+    button_bottom_left: cstring = "#86#ICON_BOX_BOTTOM_LEFT"
+    button_left: cstring = "#87#ICON_BOX_LEFT"
+    button_up_left: cstring = "#88#ICON_BOX_TOP_LEFT"
+    button_center : cstring = "#152#ICON_DEMON"
+
+    directions:= make(map[string]i32)
+    defer delete(directions)
+    directions["S"]= 0
+    directions["SW"]= 1
+    directions["W"]= 2
+    directions["NW"]= 3
+    directions["N"]= 4
+    directions["NE"]= 5
+    directions["E"]= 6
+    directions["SE"]= 7
+
+    current_direction: i32 = 0
+    anim_speed: f32 = 1.0
+    scale_factor_ui: f32 = 1.0
+    dest : rl.Vector2
     
     for !rl.WindowShouldClose(){
         //update
         dt := rl.GetFrameTime()
-        update_animation(&south_anim, dt)
+        rl.GuiSlider(
+            rl.Rectangle{120, 50, 80, 10},
+            "0+",
+            "4",
+            &anim_speed,
+            0.2,
+            4.0,
+        )
+        rl.GuiSlider(
+            rl.Rectangle{120, 70, 80, 10},
+            "0+",
+            "4",
+            &scale_factor_ui,
+            0.2,
+            4.0,
+        )
+        dest := rl.Vector2{f32(WIDTH/2 - scale_factor_ui*TEXTURE_WIDTH/2), f32(HEIGHT/2 - scale_factor_ui*TEXTURE_WIDTH/2), }
+        update_animation(&south_anim, anim_speed, dt)
+
+        // raylib gui
+        if rl.GuiButton(rl.Rectangle{50, 50, ICON_WIDTH, ICON_WIDTH}, button_up){
+            fmt.printfln("button up clicked")
+            current_direction = 4
+        }
+        if rl.GuiButton(rl.Rectangle{70, 70, ICON_WIDTH, ICON_WIDTH}, button_right){
+            fmt.printfln("button right clicked")
+            current_direction = 6
+        }
+        if rl.GuiButton(rl.Rectangle{50, 90, ICON_WIDTH, ICON_WIDTH}, button_down){
+            fmt.printfln("button down clicked")
+            current_direction = 0
+        }
+        if rl.GuiButton(rl.Rectangle{30, 70, ICON_WIDTH, ICON_WIDTH}, button_left){
+            fmt.printfln("button left clicked")
+            current_direction = 2
+        }
+        if rl.GuiButton(rl.Rectangle{70, 50, ICON_WIDTH, ICON_WIDTH}, button_up_right){
+            fmt.printfln("button up right clicked")
+            current_direction = 5
+        }
+        if rl.GuiButton(rl.Rectangle{70, 90, ICON_WIDTH, ICON_WIDTH}, button_bottom_right){
+            fmt.printfln("button bottom right clicked")
+            current_direction = 7
+        }
+        if rl.GuiButton(rl.Rectangle{30, 90, ICON_WIDTH, ICON_WIDTH}, button_bottom_left){
+            fmt.printfln("button bottom left clicked")
+            current_direction = 1
+        }
+        if rl.GuiButton(rl.Rectangle{30, 50, ICON_WIDTH, ICON_WIDTH}, button_up_left){
+            fmt.printfln("button up left clicked")
+            current_direction = 3
+        }
+        if rl.GuiButton(rl.Rectangle{50, 70, ICON_WIDTH, ICON_WIDTH}, button_center){
+            fmt.printfln("button center clicked")
+        }
 
         //render
         rl.BeginDrawing()
         rl.ClearBackground(BACKGROUND)
-        draw(south_anim, dest, origin, scale_factor, false)
+        draw(south_anim, current_direction, dest, origin, scale_factor_ui, false)
         draw_debug()
         rl.EndDrawing()
     }
