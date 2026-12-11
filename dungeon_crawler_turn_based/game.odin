@@ -74,6 +74,21 @@ grid_to_world :: proc(grid_pos: [2]int, y: f32) -> rl.Vector3 {
 	return {f32(grid_pos.x) * TILE_SIZE, y, f32(grid_pos.y) * TILE_SIZE}
 }
 
+
+find_door_tile :: proc(m: Dungeon_Data) -> [2]i32 {
+    tmp : [2]i32
+    for z in 0 ..< len(m) {
+        for x in 0 ..< len(m[0]) {
+            if m[z][x] == 2 {
+                tmp[0] = i32(z)
+                tmp[1] = i32(x)
+                break
+            }
+        }
+    }
+    return tmp
+}
+
 update_game :: proc(game: ^Game) {
     dt := rl.GetFrameTime()
     // handling level switching: test
@@ -84,9 +99,15 @@ update_game :: proc(game: ^Game) {
             game.current_map_id = 0
         }
         game.current_map = game.maps.data[game.current_map_id]
-        game.player.facing = 2
-        game.player.target_yaw -= math.PI
-        //game.player.grid_pos = {1, 1}
+        current_door := find_door_tile(game.current_map)
+        fmt.printfln("currnent door location: %v", current_door)
+        game.player.grid_pos = [2]int{int(current_door[1]), int(current_door[0])}
+        // game.player.facing = 2
+        // game.player.target_yaw -= math.PI
+
+        // need to spawn at the position of the door of the previous level 
+        // + 1 tile in the forward direction
+        // this is assuming there's only 1 door / level
     }
 
     // 1. Handle Turn Input (90-degree increments)

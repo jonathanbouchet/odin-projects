@@ -114,8 +114,8 @@ main :: proc() {
 	defer delete(map_data.data)
 
 	p := Player {
-		grid_pos   = {1, 1},
-		facing     = 1, // Facing East
+		grid_pos   = {1, 8},
+		facing     = 0, // facing north
 		eye_height = TILE_SIZE / 2,
 		hp = 100,
 		mp = 10,
