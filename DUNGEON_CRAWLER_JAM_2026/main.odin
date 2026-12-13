@@ -131,11 +131,12 @@ main :: proc() {
 		// font = rl.LoadFontEx("assets/fonts/ARCADECLASSIC.TTF", 64, nil, 0),
 		minimap = MiniMap {
 			textures = 
-			[4]rl.Texture2D{
+			[5]rl.Texture2D{
 				rl.LoadTexture("assets/textures/wall_icon.png"),
 				rl.LoadTexture("assets/textures/floor_icon.png"),
 				rl.LoadTexture("assets/textures/player_icon.png"),
 				rl.LoadTexture("assets/textures/door_icon.png"),
+				rl.LoadTexture("assets/textures/waypoint_icon.png"),
 			},
 		},
 	}
@@ -179,6 +180,15 @@ main :: proc() {
 		search_speed = 20,
 	}
 
+	waypoints_data: [dynamic][2]i32
+	defer delete(waypoints_data)
+	append(&waypoints_data, [2]i32{2, 2})
+	append(&waypoints_data, [2]i32{9, 2})
+	append(&waypoints_data, [2]i32{2, 9})
+	append(&waypoints_data, [2]i32{9, 9})
+
+	find_closest_waypoint(enemy, waypoints_data)
+
 	for !rl.WindowShouldClose() {
 
 		// update game input
@@ -196,7 +206,7 @@ main :: proc() {
 		// render UI
 		rl.BeginDrawing()
         rl.ClearBackground(BACKGROUND_UI)
-		draw_ui(game)
+		draw_ui(game, waypoints_data)
 		rl.EndDrawing()
 	}
 	defer_delete(game)

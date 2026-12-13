@@ -7,21 +7,21 @@ import "core:math/linalg"
 import rl "vendor:raylib"
 
 // Cardinal directions: 0 = North (-Z), 1 = East (+X), 2 = South (+Z), 3 = West (-X)
-DIR_VECTORS := [4][2]int {
+DIR_VECTORS := [4][2]i32 {
 	{0, -1}, // North
 	{1, 0}, // East
 	{0, 1}, // South
 	{-1, 0}, // West
 }
 
-Dungeon_Data :: [MAP_W][MAP_H]int
+Dungeon_Data :: [MAP_W][MAP_H]i32
 
 Map_Data :: struct {
-    data: [dynamic][MAP_W][MAP_H]int,
+    data: [dynamic][MAP_W][MAP_H]i32,
 }
 
 Player :: struct {
-	grid_pos:    [2]int,
+	grid_pos:    [2]i32,
 	facing:      int, // 0..3
 	visual_pos:  rl.Vector3,
 	visual_yaw:  f32,
@@ -59,18 +59,18 @@ load_and_make_model :: proc(path: string, dim: rl.Vector3) -> rl.Model {
 	return model
 }
 
-is_walkable :: proc(game: Game, x, z: int) -> bool {
+is_walkable :: proc(game: Game, x, z: i32) -> bool {
 	if z < 0 || z >= len(game.current_map) || x < 0 || x >= len(game.current_map[0]) {
 		return false
 	}
 	return game.current_map[z][x] == 0
 }
 
-get_tile_id :: proc(game: Game, x, z: int) -> i32 {
-	return i32(game.current_map[z][x])
+get_tile_id :: proc(game: Game, x, z: i32) -> i32 {
+	return game.current_map[z][x]
 }
 
-grid_to_world :: proc(grid_pos: [2]int, y: f32) -> rl.Vector3 {
+grid_to_world :: proc(grid_pos: [2]i32, y: f32) -> rl.Vector3 {
 	return {f32(grid_pos.x) * TILE_SIZE, y, f32(grid_pos.y) * TILE_SIZE}
 }
 
@@ -100,7 +100,7 @@ update_game :: proc(game: ^Game) {
         game.current_map = game.maps.data[game.current_map_id]
         current_door := find_door_tile(game.current_map)
         fmt.printfln("currnent door location: %v", current_door)
-        game.player.grid_pos = [2]int{int(current_door[1]), int(current_door[0])}
+        game.player.grid_pos = {current_door[1], current_door[0]}
         // game.player.facing = 2
         // game.player.target_yaw -= math.PI
 
@@ -120,7 +120,7 @@ update_game :: proc(game: ^Game) {
     }
 
     // 2. Handle Grid Movement Input
-    move_dir := [2]int{0, 0}
+    move_dir := [2]i32{0, 0}
     fwd := DIR_VECTORS[game.player.facing]
     right := DIR_VECTORS[(game.player.facing + 1) % 4]
 
@@ -162,8 +162,8 @@ update_game :: proc(game: ^Game) {
 }
 
 draw_level :: proc(game: Game) {
-    for z in 0 ..< len(game.current_map) {
-        for x in 0 ..< len(game.current_map[0]) {
+    for z:i32=0; z < len(game.current_map) ; z+=1 {
+        for x:i32=0; x < len(game.current_map[0]) ; x+=1 {
             world_pos := grid_to_world({x, z}, 0)
             world_pos_ceiling := grid_to_world({x, z}, 1)
             if game.current_map[z][x] == 1 {

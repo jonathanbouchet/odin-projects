@@ -26,7 +26,7 @@ Button :: struct {
 }
 
 MiniMap :: struct {
-    textures: [4]rl.Texture2D,
+    textures: [5]rl.Texture2D,
 }
 
 button_rect :: proc(b: Button) -> rl.Rectangle {
@@ -60,7 +60,7 @@ draw_button :: proc(b: Button) {
     rl.DrawTextureEx(current_texture, b.position, b.rotation, b.scale, rl.RAYWHITE)
 }
 
-draw_minimap :: proc(game: Game) {
+draw_minimap :: proc(game: Game, waypoints: [dynamic][2]i32) {
     for z in 0 ..< len(game.current_map) {
         for x in 0 ..< len(game.current_map[0]) {
             // pos_ui := rl.Vector2{f32(WIDTH + 2 + x * 10), f32(140 + z * 10)}
@@ -76,9 +76,15 @@ draw_minimap :: proc(game: Game) {
     // rl.DrawTextureV(game.ui.minimap.textures[3], player_pos_ui, rl.RAYWHITE)
     player_pos_ui := rl.Vector2{f32(WIDTH + 20 + game.player.grid_pos[0] * 5), f32(140 + game.player.grid_pos[1] * 5)}
     rl.DrawTextureEx(game.ui.minimap.textures[3], player_pos_ui, 0.0, 0.5, rl.RAYWHITE)
+
+    // draw waypoints
+    for waypoint in waypoints{
+        waypoint_pos := rl.Vector2{f32(WIDTH + 20 + waypoint[0] * 5), f32(140 + waypoint[1] * 5)}
+        rl.DrawTextureEx(game.ui.minimap.textures[4], waypoint_pos, 0.0, 0.5, rl.RAYWHITE)        
+    }
 }
 
-draw_ui :: proc(game: Game) {
+draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32) {
     rl.DrawTextureRec(
         game.view.texture,
         rl.Rectangle{0, 0, f32(WIDTH), -f32(HEIGHT)},
@@ -100,7 +106,7 @@ draw_ui :: proc(game: Game) {
     rl.DrawTextEx(game.ui.font, player_mp_str, player_mp_str_pos, font_size, spacing, rl.DARKGRAY)
 
     // minimap testing
-    draw_minimap(game)
+    draw_minimap(game, waypoints)
 
     if game.debug {
 		draw_debug(game)
