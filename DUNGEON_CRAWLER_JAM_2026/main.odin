@@ -1,0 +1,197 @@
+package main
+
+import "core:encoding/json"
+import "core:os"
+import "core:mem"
+import "core:fmt"
+import "core:strings"
+import "core:math"
+import rl "vendor:raylib"
+
+TILE_SIZE :: 1.0
+MAP_W :: 12
+MAP_H :: 12
+MOVE_SPEED :: 8.0 // Interpolation speed for movement
+TURN_SPEED :: 8.0 // Interpolation speed for rotation
+BACKGROUND :: rl.Color{8, 24, 32, 255}
+BACKGROUND_UI :: rl.Color{46, 34, 47, 255}
+OUTLINE_UI :: rl.Color{0, 0, 0, 100}
+CROSSHAIR :: rl.Color{57, 255, 20, 255}
+WIDTH :: 640
+HEIGHT :: 400
+WIDTH_UI :: 160
+WIDTH_FULL :: 800
+HEIGHT_FULL:: 400
+
+draw_debug :: proc(game: Game) {
+    /*
+    various "debug" utils:
+    - draw the FPS number
+    - draw lines, h and v, representing the mid-screen
+    */
+	current_map_str := strings.clone_to_cstring(fmt.tprintf("MAP: %v", game.current_map_id))
+    defer delete(current_map_str)
+	player_pos_str := strings.clone_to_cstring(fmt.tprintf("[%v, %v], NEXT TILE ID %v, FACING: %v", game.player.grid_pos[0], game.player.grid_pos[1], game.player.next_tile, game.player.facing))
+    defer delete(player_pos_str)
+    rl.DrawFPS(0, 0)
+	rl.DrawText(current_map_str, 0, 20, 20, CROSSHAIR)
+	rl.DrawText(player_pos_str, 0, 40, 20, CROSSHAIR)
+    rl.DrawLineV(rl.Vector2{0, HEIGHT_FULL/2}, {WIDTH, HEIGHT_FULL/2}, CROSSHAIR)
+    rl.DrawLineV(rl.Vector2{WIDTH/2, 0}, {WIDTH/2, HEIGHT}, CROSSHAIR)
+}
+
+main :: proc() {
+	// entry point
+    tracking: mem.Tracking_Allocator
+    mem.tracking_allocator_init(&tracking, context.allocator)
+    context.allocator = mem.tracking_allocator(&tracking)
+
+    defer {
+        fmt.println("Memory statistics:")
+        fmt.printfln("  Current:   %d bytes", tracking.current_memory_allocated)
+        fmt.printfln("  Peak:      %d bytes", tracking.peak_memory_allocated)
+        fmt.printfln("  Allocated: %d bytes total", tracking.total_memory_allocated)
+        fmt.printfln("  Freed:     %d bytes total", tracking.total_memory_freed)
+        fmt.printfln("  Allocations: %d", tracking.total_allocation_count)
+        fmt.printfln("  Frees:       %d", tracking.total_free_count)
+
+        if len(tracking.allocation_map) > 0 {
+            fmt.eprintf("\nUnfreed allocations: %d\n", len(tracking.allocation_map))
+
+            for _, entry in tracking.allocation_map {
+                fmt.eprintf(
+                    "  %d bytes allocated at %v\n",
+                    entry.size,
+                    entry.location,
+                )
+            }
+        }
+
+        if len(tracking.bad_free_array) > 0 {
+            fmt.eprintf(
+                "\nIncorrect frees: %d\n",
+                len(tracking.bad_free_array),
+            )
+
+            for entry in tracking.bad_free_array {
+                fmt.eprintf(
+                    "  %p freed at %v\n",
+                    entry.memory,
+                    entry.location,
+                )
+            }
+        }
+
+        mem.tracking_allocator_destroy(&tracking)
+    }
+
+	rl.SetConfigFlags({.MSAA_4X_HINT, .VSYNC_HINT, .WINDOW_HIGHDPI})
+	rl.InitWindow(WIDTH_FULL, HEIGHT_FULL, "dungeon crwaler")
+	defer rl.CloseWindow()
+	rl.SetTargetFPS(60)
+
+	map_data: Map_Data
+    data, success := os.read_entire_file("maps_12x12.json", context.temp_allocator)
+
+    if success != nil {
+		fmt.println("Failed to read file.")
+		return
+	} 
+    fmt.println("File read successfully")
+    err := json.unmarshal(data, &map_data)
+    if err != nil {
+        fmt.printf("JSON Parsing Error: %v\n", err)
+        return
+    }
+    fmt.println("Map Data:", map_data)
+    fmt.printfln("1st Map : %v", map_data.data[0])
+    fmt.println(typeid_of(type_of(map_data.data[0])))
+	defer delete(map_data.data)
+
+	p := Player {
+		grid_pos   = {1, 8},
+		facing     = 0, // facing north
+		eye_height = TILE_SIZE / 2,
+		hp = 100,
+		mp = 10,
+	}
+	p.visual_pos = grid_to_world(p.grid_pos, p.eye_height)
+	p.target_yaw = f32(p.facing) * (math.PI / 2.0)
+	p.visual_yaw = p.target_yaw
+
+	ui_main: Ui_Main = {
+		ui_container = rl.Rectangle{f32(WIDTH), 0, f32(WIDTH_UI), HEIGHT},
+		font = rl.LoadFontEx("assets/fonts/Greek-Freak.ttf", 64, nil, 0),
+		// font = rl.LoadFontEx("assets/fonts/ARCADECLASSIC.TTF", 64, nil, 0),
+		minimap = MiniMap {
+			textures = 
+			[4]rl.Texture2D{
+				rl.LoadTexture("assets/textures/wall_icon.png"),
+				rl.LoadTexture("assets/textures/floor_icon.png"),
+				rl.LoadTexture("assets/textures/player_icon.png"),
+				rl.LoadTexture("assets/textures/door_icon.png"),
+			},
+		},
+	}
+
+	game:= Game{
+		maps = map_data,
+		debug = true,
+		tile_debug = false,
+		view = rl.LoadRenderTexture(i32(WIDTH), i32(HEIGHT)), // game window
+		player = p,
+		shader = rl.LoadShader("assets/shaders/basic.vs", "assets/shaders/basic.fs"),
+		ui = ui_main,
+	}
+	
+	game.current_map_id = 0
+	game.current_map = game.maps.data[game.current_map_id]
+
+	camera := rl.Camera3D {
+		position   = game.player.visual_pos,
+		up         = {0, 1, 0},
+		fovy       = 60.0,
+		projection = .PERSPECTIVE,
+	}
+	game.camera = camera
+
+	game.models["wall"] = load_and_make_model("assets/textures/wall.png", rl.Vector3{TILE_SIZE, TILE_SIZE, TILE_SIZE})
+	game.models["floor"] = load_and_make_model("assets/textures/floor.png", rl.Vector3{TILE_SIZE, 0.01, TILE_SIZE})
+	game.models["ceiling"] = load_and_make_model("assets/textures/ceiling.png", rl.Vector3{TILE_SIZE, 0.01, TILE_SIZE})
+	game.models["door"] = load_and_make_model("assets/textures/door.png", rl.Vector3{TILE_SIZE, TILE_SIZE, TILE_SIZE})
+	game.models["enemy"] = load_and_make_model("assets/textures/medusa.png", rl.Vector3{TILE_SIZE, TILE_SIZE, 0.001})
+
+	add_shader_to_model(&game)
+	set_lighting(&game)
+	update_shader_values(&game)
+
+	// enemy: testing
+	enemy := Enemy {
+		grid_pos = {3, 3},
+		state = .PATROL,
+		patrol_speed = 10,
+		search_speed = 20,
+	}
+
+	for !rl.WindowShouldClose() {
+
+		// update game input
+		update_game(&game)
+
+		// render game window
+        rl.BeginTextureMode(game.view)
+		rl.ClearBackground(BACKGROUND)
+		rl.BeginMode3D(game.camera)
+		draw_level(game)
+		draw_enemy(enemy, game)
+		rl.EndMode3D()
+		rl.EndTextureMode()
+
+		// render UI
+		rl.BeginDrawing()
+        rl.ClearBackground(BACKGROUND_UI)
+		draw_ui(game)
+		rl.EndDrawing()
+	}
+	defer_delete(game)
+}
