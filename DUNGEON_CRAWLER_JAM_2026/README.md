@@ -4,6 +4,38 @@
 - Limited Resolution and Color: 100K pixels and at most 64 colors (total)
 
 ## 2026-12-12, 1st Day: Brainstorming
+- key words: `egg`, `stone`, `ruins`, `dungeon crawler`
+    - `dungeon crawler` -> `maze`
+    - `maze` -> `Theseus and Minotaur`
+    - `stone` -> `Medusa` , killed by `Perseus`
+- my idea: you are `ThEGGeus`, tasked to kill the Minotaur. Hovever, the beast get echoes of it and asked his beloved friend, `Medusa`, to help him.
+Engage in Minoataur's maze lair, avoud the `medusas` that will transform you into stone if detected, and killed the half-man, half-bull
+
+- color palette chosen: 'GAMEBOY'
+
+<img src="./gb_palette.png", width="400">
+
+### in place
+- grid system: 
+    - _The game must be grid-based, where movement happens on a square grid. The player (with his character(s)) as well as any visible enemies (either single or a group) need to occupy a full cell on this grid. Movement for player and enemies must be one cell at a time (no "half steps"). Animations for the movement are allowed. Movement is only allowed to the adjacent cells. No Diagonals._
+    - The game must feature 90° turns in four cardinal directions (one button press resulting in a 90° turn). Smooth transitions between 90° angles are allowed. Mouse-look is permitted as a temporary way to look around.
+    - Games with movement up or down, turning 90° up and down, gravity changes and similar are allowed. In these cases rules for the horizontal grid also apply vertically.
+- UI
+- aseprite tiles `32x32`:
+    - wall
+    - floor
+    - door
+    - medusa
+    - minotaur
+- enemy patrol (wip) 
+
+### ideas to do
+- mechanic: while patrolling, the medusas can spot you. If yes, they will rush to you and shoot a ray that can transform you into stone
+- you need an `item`: a mirror, to reflect the ray
+- [ ] items: mirror to fight the medusa
+- [ ] CRT filter
+- [ ] Greek font
+- [ ] Game menu
 
 
 ### DO NOT DELETE
