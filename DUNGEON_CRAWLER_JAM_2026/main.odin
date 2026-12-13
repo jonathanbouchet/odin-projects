@@ -17,11 +17,17 @@ BACKGROUND :: rl.Color{8, 24, 32, 255}
 BACKGROUND_UI :: rl.Color{46, 34, 47, 255}
 OUTLINE_UI :: rl.Color{0, 0, 0, 100}
 CROSSHAIR :: rl.Color{57, 255, 20, 255}
-WIDTH :: 640
-HEIGHT :: 400
-WIDTH_UI :: 160
-WIDTH_FULL :: 800
-HEIGHT_FULL:: 400
+// WIDTH :: 640
+// HEIGHT :: 400
+// WIDTH_UI :: 160
+// WIDTH_FULL :: 800
+// HEIGHT_FULL:: 400
+
+WIDTH :: 300
+HEIGHT :: 240
+WIDTH_UI :: 100
+WIDTH_FULL :: 400
+HEIGHT_FULL:: 240
 
 draw_debug :: proc(game: Game) {
     /*
@@ -34,8 +40,8 @@ draw_debug :: proc(game: Game) {
 	player_pos_str := strings.clone_to_cstring(fmt.tprintf("[%v, %v], NEXT TILE ID %v, FACING: %v", game.player.grid_pos[0], game.player.grid_pos[1], game.player.next_tile, game.player.facing))
     defer delete(player_pos_str)
     rl.DrawFPS(0, 0)
-	rl.DrawText(current_map_str, 0, 20, 20, CROSSHAIR)
-	rl.DrawText(player_pos_str, 0, 40, 20, CROSSHAIR)
+	rl.DrawText(current_map_str, 0, 20, 10, CROSSHAIR)
+	rl.DrawText(player_pos_str, 0, 30, 10, CROSSHAIR)
     rl.DrawLineV(rl.Vector2{0, HEIGHT_FULL/2}, {WIDTH, HEIGHT_FULL/2}, CROSSHAIR)
     rl.DrawLineV(rl.Vector2{WIDTH/2, 0}, {WIDTH/2, HEIGHT}, CROSSHAIR)
 }
@@ -155,10 +161,10 @@ main :: proc() {
 	}
 	game.camera = camera
 
-	game.models["wall"] = load_and_make_model("assets/textures/wall.png", rl.Vector3{TILE_SIZE, TILE_SIZE, TILE_SIZE})
-	game.models["floor"] = load_and_make_model("assets/textures/floor.png", rl.Vector3{TILE_SIZE, 0.01, TILE_SIZE})
+	game.models["wall"] = load_and_make_model("assets/textures/wall_v2_32x32-1.png", rl.Vector3{TILE_SIZE, TILE_SIZE, TILE_SIZE})
+	game.models["floor"] = load_and_make_model("assets/textures/floor_v2_32x32.png", rl.Vector3{TILE_SIZE, 0.01, TILE_SIZE})
 	game.models["ceiling"] = load_and_make_model("assets/textures/ceiling.png", rl.Vector3{TILE_SIZE, 0.01, TILE_SIZE})
-	game.models["door"] = load_and_make_model("assets/textures/door.png", rl.Vector3{TILE_SIZE, TILE_SIZE, TILE_SIZE})
+	game.models["door"] = load_and_make_model("assets/textures/wall_v2_32x32-2.png", rl.Vector3{TILE_SIZE, TILE_SIZE, TILE_SIZE})
 	game.models["enemy"] = load_and_make_model("assets/textures/medusa.png", rl.Vector3{TILE_SIZE, TILE_SIZE, 0.001})
 
 	add_shader_to_model(&game)

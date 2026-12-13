@@ -50,9 +50,20 @@ Engage in Minoataur's maze lair, avoud the `medusas` that will transform you int
     -  you need an `item`: a mirror, to reflect the ray
 - [ ] items: mirror to fight the medusa
 - [ ] CRT filter
-- [ ] Greek font
+- [ x ] Greek font
 - [ ] Game menu
 
+## 2026-12-13, Day #2
+### brainstoriming
+
+- mechanic: to bypass having multi-levels, why not hiding the boss (= minotaur) in the medusa NPC, ie the player has to _kill_ to the medusa to reveal the boss
+    - in that case, everything lives in a big giant level 
+
+### to do
+- [ x ] change the screen resolution to fit 100k pixels:
+    - `400x240` is a possible candidate because it leaves places for the UI while giving a _rectangular_ game screen
+- [ x ] fix `wall` asset because we see the boundaries of the tiles
+- [ x ] `floor` asset: add some coloring to show the boundary between it and a `wall`
 
 ### DO NOT DELETE
 

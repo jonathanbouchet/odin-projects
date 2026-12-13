@@ -63,14 +63,19 @@ draw_button :: proc(b: Button) {
 draw_minimap :: proc(game: Game) {
     for z in 0 ..< len(game.current_map) {
         for x in 0 ..< len(game.current_map[0]) {
-            pos_ui := rl.Vector2{f32(WIDTH + 20 + x * 10), f32(270 + z * 10)}
+            // pos_ui := rl.Vector2{f32(WIDTH + 2 + x * 10), f32(140 + z * 10)}
             // fmt.printfln("pos_ui: %v", pos_ui)
-            rl.DrawTextureV(game.ui.minimap.textures[game.current_map[z][x]], pos_ui, rl.RAYWHITE)
+            // rl.DrawTextureV(game.ui.minimap.textures[game.current_map[z][x]], pos_ui, rl.RAYWHITE)
+            // to accomodate the screen resolution: factor 5
+            pos_ui := rl.Vector2{f32(WIDTH + 20 + x * 5), f32(140 + z * 5)}
+            rl.DrawTextureEx(game.ui.minimap.textures[game.current_map[z][x]], pos_ui, 0.0, 0.5, rl.RAYWHITE)
         }
     }
     // draw player current position
-    player_pos_ui := rl.Vector2{f32(WIDTH + 30 + game.player.grid_pos[0] * 10), f32(270 + game.player.grid_pos[1] * 10)}
-    rl.DrawTextureV(game.ui.minimap.textures[3], player_pos_ui, rl.RAYWHITE)
+    // player_pos_ui := rl.Vector2{f32(WIDTH + 30 + game.player.grid_pos[0] * 10), f32(270 + game.player.grid_pos[1] * 10)}
+    // rl.DrawTextureV(game.ui.minimap.textures[3], player_pos_ui, rl.RAYWHITE)
+    player_pos_ui := rl.Vector2{f32(WIDTH + 20 + game.player.grid_pos[0] * 5), f32(140 + game.player.grid_pos[1] * 5)}
+    rl.DrawTextureEx(game.ui.minimap.textures[3], player_pos_ui, 0.0, 0.5, rl.RAYWHITE)
 }
 
 draw_ui :: proc(game: Game) {
@@ -88,8 +93,8 @@ draw_ui :: proc(game: Game) {
     defer delete(player_hp_str)
     defer delete(player_mp_str)
     player_hp_str_pos := rl.Vector2{WIDTH + 10, 20}
-    player_mp_str_pos := rl.Vector2{WIDTH + 10, 60}
-    font_size: f32 = 40
+    player_mp_str_pos := rl.Vector2{WIDTH + 10, 40}
+    font_size: f32 = 20
     spacing: f32 = 1
     rl.DrawTextEx(game.ui.font, player_hp_str, player_hp_str_pos, font_size, spacing, rl.DARKGRAY)
     rl.DrawTextEx(game.ui.font, player_mp_str, player_mp_str_pos, font_size, spacing, rl.DARKGRAY)
