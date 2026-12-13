@@ -29,7 +29,7 @@ WIDTH_UI :: 100
 WIDTH_FULL :: 400
 HEIGHT_FULL:: 240
 
-draw_debug :: proc(game: Game) {
+draw_debug :: proc(game: Game, enemy: Enemy) {
     /*
     various "debug" utils:
     - draw the FPS number
@@ -39,9 +39,12 @@ draw_debug :: proc(game: Game) {
     defer delete(current_map_str)
 	player_pos_str := strings.clone_to_cstring(fmt.tprintf("[%v, %v], NEXT TILE ID %v, FACING: %v", game.player.grid_pos[0], game.player.grid_pos[1], game.player.next_tile, game.player.facing))
     defer delete(player_pos_str)
+	enemy_target_idx_str := strings.clone_to_cstring(fmt.tprintf("enemy target IDX: %v, pos: %v", enemy.target_idx, enemy.target_pos))
+	defer delete(enemy_target_idx_str)
     rl.DrawFPS(0, 0)
-	rl.DrawText(current_map_str, 0, 20, 10, CROSSHAIR)
-	rl.DrawText(player_pos_str, 0, 30, 10, CROSSHAIR)
+	rl.DrawText(current_map_str, 0, 20, 20, CROSSHAIR)
+	rl.DrawText(player_pos_str, 0, 40, 20, CROSSHAIR)
+	rl.DrawText(enemy_target_idx_str, 0, 60, 20, CROSSHAIR)
     rl.DrawLineV(rl.Vector2{0, HEIGHT_FULL/2}, {WIDTH, HEIGHT_FULL/2}, CROSSHAIR)
     rl.DrawLineV(rl.Vector2{WIDTH/2, 0}, {WIDTH/2, HEIGHT}, CROSSHAIR)
 }
@@ -131,12 +134,13 @@ main :: proc() {
 		// font = rl.LoadFontEx("assets/fonts/ARCADECLASSIC.TTF", 64, nil, 0),
 		minimap = MiniMap {
 			textures = 
-			[5]rl.Texture2D{
+			[6]rl.Texture2D{
 				rl.LoadTexture("assets/textures/wall_icon.png"),
 				rl.LoadTexture("assets/textures/floor_icon.png"),
 				rl.LoadTexture("assets/textures/player_icon.png"),
 				rl.LoadTexture("assets/textures/door_icon.png"),
 				rl.LoadTexture("assets/textures/waypoint_icon.png"),
+				rl.LoadTexture("assets/textures/enemy_icon.png"),
 			},
 		},
 	}
@@ -174,7 +178,7 @@ main :: proc() {
 
 	// enemy: testing
 	enemy := Enemy {
-		grid_pos = {3, 3},
+		grid_pos = {4, 5},
 		state = .PATROL,
 		patrol_speed = 10,
 		search_speed = 20,
@@ -187,12 +191,20 @@ main :: proc() {
 	append(&waypoints_data, [2]i32{2, 9})
 	append(&waypoints_data, [2]i32{9, 9})
 
-	find_closest_waypoint(enemy, waypoints_data)
+	// astar test with 1 way point
+    test_idx :i32 = 0
+    current := enemy.grid_pos
+    target := waypoints_data[test_idx]
+
+    find_path(target=target, current=current)
+
+	// find_closest_waypoint(enemy, waypoints_data)
 
 	for !rl.WindowShouldClose() {
 
 		// update game input
 		update_game(&game)
+		update_enemy(&enemy, waypoints_data)
 
 		// render game window
         rl.BeginTextureMode(game.view)
@@ -206,7 +218,10 @@ main :: proc() {
 		// render UI
 		rl.BeginDrawing()
         rl.ClearBackground(BACKGROUND_UI)
-		draw_ui(game, waypoints_data)
+		draw_ui(game, waypoints_data, enemy)
+		if game.debug {
+			draw_debug(game, enemy)
+		}
 		rl.EndDrawing()
 	}
 	defer_delete(game)

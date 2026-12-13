@@ -99,7 +99,7 @@ update_game :: proc(game: ^Game) {
         }
         game.current_map = game.maps.data[game.current_map_id]
         current_door := find_door_tile(game.current_map)
-        fmt.printfln("currnent door location: %v", current_door)
+        fmt.printfln("current door location: %v", current_door)
         game.player.grid_pos = {current_door[1], current_door[0]}
         // game.player.facing = 2
         // game.player.target_yaw -= math.PI
