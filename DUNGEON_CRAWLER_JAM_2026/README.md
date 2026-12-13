@@ -13,7 +13,7 @@ Engage in Minoataur's maze lair, avoud the `medusas` that will transform you int
 
 - color palette chosen: 'GAMEBOY'
 
-<img src="./gb_palette.png" width="400">
+<img src="gb_palette.png" width="200">
 
 ### in place
 - grid system: 
@@ -24,10 +24,26 @@ Engage in Minoataur's maze lair, avoud the `medusas` that will transform you int
 - aseprite tiles `32x32`:
     - wall
     - floor
+    - ceiling
     - door
     - medusa
     - minotaur
 - enemy patrol (wip) 
+
+#### Assets
+<img src="assets/textures/wall.png" width="64">
+
+<img src="assets/textures/door.png" width="64">
+
+<img src="assets/textures/ceiling.png" width="64">
+
+<img src="assets/textures/floor.png" width="64">
+
+<img src="assets/textures/medusa.png" width="64">
+
+#### Current Status
+<img src="v0.png" width="400">
+
 
 ### ideas to do
 - mechanic: while patrolling, the medusas can spot you. If yes, they will rush to you and shoot a ray that can transform you into stone
