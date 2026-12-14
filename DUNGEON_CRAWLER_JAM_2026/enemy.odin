@@ -53,15 +53,19 @@ find_path :: proc(target: [2]i32, current: [2]i32) -> [dynamic][2]i32{
     fmt.println(typeid_of(type_of(astar)))
 
     // Set the region to 12x12 for example. (Using a min and max vector allows it to support offset coordinates.)
-    astar.region.min = {1, 1}
-    astar.region.max = {10, 10}
+    astar.region.min = {0, 0}
+    astar.region.max = {11, 11}
 
     // `astar_grid_clear` clears out any and all blocked/added-cost points in the grid.
 	astar_grid_clear(&astar)
 
     // `astar_block` sets points on the grid as impassable.
-    // pg.astar_block(&astar, {0,1})
-    // pg.astar_block(&astar, {2,1})
+    astar_block(&astar, {6,5})
+    astar_block(&astar, {7,5})
+    astar_block(&astar, {8,5})
+    astar_block(&astar, {6,6})
+    astar_block(&astar, {7,6})
+    astar_block(&astar, {8,6})
 	// `astar_set_cost` can be used to add an additional cost value to a point, making it a less desirable point to visit.
     // pg.astar_set_cost(&astar, {2,0}, 3.)
     // pg.astar_set_cost(&astar, {1,1}, 1.)

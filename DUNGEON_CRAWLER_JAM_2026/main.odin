@@ -9,6 +9,7 @@ import "core:math"
 import rl "vendor:raylib"
 
 TILE_SIZE :: 1.0
+TILE_WIDTH :: 64
 MAP_W :: 12
 MAP_H :: 12
 MOVE_SPEED :: 8.0 // Interpolation speed for movement
@@ -179,7 +180,7 @@ main :: proc() {
 
 	// enemy: testing
 	enemy := Enemy {
-		grid_pos = {9, 9},
+		grid_pos = {2, 2},
 		state = .PATROL,
 		patrol_speed = 10,
 		search_speed = 20,
@@ -193,19 +194,23 @@ main :: proc() {
 	append(&waypoints_data, [2]i32{9, 9})
 
 	// astar test with 1 way point
-    test_idx :i32 = 0
+    test_idx :i32 = 1
     current := enemy.grid_pos
     target := waypoints_data[test_idx]
 
     tmp_path: [dynamic][2]i32 = find_path(target=target, current=current)
-
-	// find_closest_waypoint(enemy, waypoints_data)
+	x, y: f32
+	for p in tmp_path {
+		x = (f32(p[0]) + 0.5) * TILE_WIDTH
+		y = (f32(p[1]) + 0.5) * TILE_WIDTH
+		fmt.printfln("path grid position: %v, screen position: %v, %v", p, x, y)
+	}
 
 	for !rl.WindowShouldClose() {
 
 		// update game input
 		update_game(&game)
-		update_enemy(&enemy, waypoints_data)
+		update_enemy(&enemy, tmp_path)
 
 		// render game window
         rl.BeginTextureMode(game.view)
