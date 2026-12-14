@@ -45,7 +45,7 @@ find_closest_waypoint :: proc(enemy: Enemy, waypoints: [dynamic][2]i32) {
     }
 }
 
-find_path :: proc(target: [2]i32, current: [2]i32) {
+find_path :: proc(target: [2]i32, current: [2]i32) -> [dynamic][2]i32{
     astar: AStar_Grid
 	astar_grid_init(&astar)
 	defer astar_grid_destroy(&astar)
@@ -78,11 +78,15 @@ find_path :: proc(target: [2]i32, current: [2]i32) {
     fmt.println(path)
     fmt.println(ok)
 
+    tmp: [dynamic][2]i32
+
     if ok {
 		for p,i in path {
 			fmt.printf("{}: {}", i, p)
+            append(&tmp, [2]i32{p[0], p[1]})
 		}
 	}
+    return tmp
 }
 
 update_enemy :: proc(enemy: ^Enemy, wayPoints: [dynamic][2]i32) {
