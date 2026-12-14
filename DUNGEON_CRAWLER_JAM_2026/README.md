@@ -54,7 +54,7 @@ Engage in Minoataur's maze lair, avoud the `medusas` that will transform you int
 - [ ] Game menu
 
 ## 2026-12-13, Day #2
-### brainstoriming
+### brainstorming
 
 - mechanic: to bypass having multi-levels, why not hiding the boss (= minotaur) in the medusa NPC, ie the player has to _kill_ to the medusa to reveal the boss
     - in that case, everything lives in a big giant level 
@@ -64,6 +64,12 @@ Engage in Minoataur's maze lair, avoud the `medusas` that will transform you int
     - `400x240` is a possible candidate because it leaves places for the UI while giving a _rectangular_ game screen
 - [x] fix `wall` asset because we see the boundaries of the tiles
 - [x] `floor` asset: add some coloring to show the boundary between it and a `wall`
+
+### Status
+
+<img src="v1.png" width="200>
+
+- switch to `400x240` (it looks so tiny ...), added waypoints, player, enemy, path icons on the minimap, fixed some textures
 
 ### DO NOT DELETE
 
