@@ -67,7 +67,7 @@ Engage in Minoataur's maze lair, avoud the `medusas` that will transform you int
 
 ### Status
 
-<img src="v1.png" width="200>
+<img src="v1.png" width="200">
 
 - switch to `400x240` (it looks so tiny ...), added waypoints, player, enemy, path icons on the minimap, fixed some textures
 
