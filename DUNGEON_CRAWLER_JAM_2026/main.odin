@@ -182,7 +182,7 @@ main :: proc() {
 	enemy := Enemy {
 		grid_pos = {2, 3},
 		state = .PATROL,
-		patrol_speed = 2.0,
+		patrol_speed = 1.0,
 		search_speed = 20,
 	}
 	enemy_grid_to_world(&enemy)
@@ -200,6 +200,7 @@ main :: proc() {
     target := waypoints_data[test_idx]
 
     tmp_path: [dynamic][2]i32 = find_path(target=target, current=current)
+	defer delete(tmp_path)
 
 	x, y: f32
 	// for p in tmp_path {
@@ -214,22 +215,21 @@ main :: proc() {
 	}
 
 	waypoint_id: i32 = 1
-	waypoint_id_ptr: ^i32
-	waypoint_id_ptr = &waypoint_id
+	enemy.path = waypoints_data
+	enemy.waypoint_id = &waypoint_id
 
 	for !rl.WindowShouldClose() {
 
 		// update game input
 		update_game(&game)
-		// update_enemy2(&enemy, waypoints_data, waypoint_id_ptr)
-		update_enemy(&enemy, waypoints_data, waypoint_id_ptr)
+		// update_enemy(&enemy, tmp_path, waypoint_id_ptr)
+		update_enemy(&enemy)
 
 		// render game window
         rl.BeginTextureMode(game.view)
 		rl.ClearBackground(BACKGROUND)
 		rl.BeginMode3D(game.camera)
 		draw_level(game)
-		//draw_enemy(enemy, game)
 		draw_enemy_world(enemy, game)
 		rl.EndMode3D()
 		rl.EndTextureMode()

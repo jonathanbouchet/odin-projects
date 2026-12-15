@@ -7,7 +7,7 @@ import rl "vendor:raylib"
 
 PatrolState :: enum {
     PATROL,
-    SEARCH,
+    CHASE,
     ATTACK,
     DEAD,
 }
@@ -25,6 +25,8 @@ Enemy :: struct {
     target_pos: [2]i32,
     target_idx:    i32,
     has_reached_target: bool,
+    path: [dynamic][2]i32,
+    waypoint_id: ^i32,
 }
 
 enemy_grid_to_world :: proc(enemy: ^Enemy) {
@@ -80,8 +82,10 @@ find_path :: proc(target: [2]i32, current: [2]i32) -> [dynamic][2]i32{
     return tmp
 }
 
-move_enemy :: proc(enemy: ^Enemy, target: [2]i32){
+move_enemy :: proc(enemy: ^Enemy){
     dt := rl.GetFrameTime()
+
+    target:= enemy.path[enemy.waypoint_id^]
 
     current := rl.Vector2{(f32(target[0]) + 0.5)*TILE_WIDTH, (f32(target[1]) + 0.5)*TILE_WIDTH}
     enemy_pos := rl.Vector2{f32(enemy.position[0])*TILE_WIDTH, f32(enemy.position[2])*TILE_WIDTH} //3D
@@ -100,32 +104,33 @@ move_enemy :: proc(enemy: ^Enemy, target: [2]i32){
     enemy.grid_pos = [2]i32{i32(math.floor(enemy.position[0])), i32(math.floor(enemy.position[2]))}
 }
 
-update_enemy :: proc(enemy: ^Enemy, path: [dynamic][2]i32, id: ^i32) {
+update_enemy :: proc(enemy: ^Enemy) {
     // position of waypoint: conversion tile frame to world 
     // location at the center of the tile
-    // fmt.printfln("waypoint id %v tile frame: %v",id^, path[id^])
-    current := rl.Vector2{(f32(path[id^][0]) + 0.5)*TILE_WIDTH, (f32(path[id^][1]) + 0.5)*TILE_WIDTH} 
+    current := rl.Vector2{(f32(enemy.path[enemy.waypoint_id^][0]) + 0.5)*TILE_WIDTH, (f32(enemy.path[enemy.waypoint_id^][1]) + 0.5)*TILE_WIDTH} 
+
     // position of enemy: conversion tile frame to world
     // location at the center of the tile
     // enemy.position is a 3D vector where y is fixed at half a tile
     // x -> x, y -> z
-    // added half a tile with enemy_grid_to_world
+    // no offset by half a tile because it is propagated from the first enemy_grid_to_world
     enemy_pos := rl.Vector2{f32(enemy.position[0])*TILE_WIDTH, f32(enemy.position[2])*TILE_WIDTH}
     dist_squared := rl.Vector2Distance(current, enemy_pos)
-    // fmt.printfln("target id %v, pos: %v, enemy pos: %v, dist squared: %v", id^, current, enemy_pos, dist_squared)
+    // fmt.printfln("target id %v, pos: %v, enemy pos: %v, dist squared: %v", enemy.waypoint_id^, current, enemy_pos, dist_squared)
 
     if true {
         // threshold is half a TILE size
-        if dist_squared > 4 {
-            // fmt.printfln("moving to waypoint %v, distance: %v, current: %v, player: %v", id^, dist_squared, current, enemy_pos)
-            move_enemy(enemy, path[id^])
+        if dist_squared > 16 {
+            // fmt.printfln("moving to waypoint %v, distance: %v, current: %v, player: %v", enemy.waypoint_id^, dist_squared, current, enemy_pos)
+            move_enemy(enemy)
         } else {
             // enemy has reached the current waypoint in the path, go to the next one
-            // fmt.printfln("current waypoint id: %v, reached at distance: %v", id^, dist_squared)
-            if id^ >= i32(len(path)) - 1 {
-                id^ = 0
+            // fmt.printfln("current waypoint id: %v, reached at distance: %v", enemy.waypoint_id^, dist_squared)
+            // if id^ >= i32(len(path)) - 1 {
+            if enemy.waypoint_id^ >= i32(len(enemy.path)) - 1 {
+                enemy.waypoint_id^ = 0
             } else {
-                id^ += 1
+                enemy.waypoint_id^ += 1
             }
         }
     }

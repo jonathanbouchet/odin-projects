@@ -88,10 +88,10 @@ draw_minimap :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, tmp_p
     rl.DrawTextureEx(game.ui.minimap.textures[5], enemy_pos, 0.0, 0.5, rl.RAYWHITE) 
     
     // draw path
-    // for p in tmp_path{
-    //     pos := rl.Vector2{f32(WIDTH + 20 + p[0] * 5), f32(140 + p[1] * 5)}
-    //     rl.DrawTextureEx(game.ui.minimap.textures[6], pos, 0.0, 0.5, rl.RAYWHITE) 
-    // }
+    for p in tmp_path{
+        pos := rl.Vector2{f32(WIDTH + 20 + p[0] * 5), f32(140 + p[1] * 5)}
+        rl.DrawTextureEx(game.ui.minimap.textures[6], pos, 0.0, 0.5, rl.RAYWHITE) 
+    }
 }
 
 draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, path: [dynamic][2]i32) {
