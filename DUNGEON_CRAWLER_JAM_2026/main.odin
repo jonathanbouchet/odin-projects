@@ -9,7 +9,7 @@ import "core:math"
 import rl "vendor:raylib"
 
 TILE_SIZE :: 1.0
-TILE_WIDTH :: 64
+TILE_WIDTH :: 32
 MAP_W :: 12
 MAP_H :: 12
 MOVE_SPEED :: 8.0 // Interpolation speed for movement
@@ -180,44 +180,57 @@ main :: proc() {
 
 	// enemy: testing
 	enemy := Enemy {
-		grid_pos = {2, 2},
+		grid_pos = {3, 3},
 		state = .PATROL,
-		patrol_speed = 10,
+		patrol_speed = 1.0,
 		search_speed = 20,
 	}
+	enemy_grid_to_world(&enemy)
 
 	waypoints_data: [dynamic][2]i32
 	defer delete(waypoints_data)
 	append(&waypoints_data, [2]i32{2, 2})
 	append(&waypoints_data, [2]i32{9, 2})
-	append(&waypoints_data, [2]i32{2, 9})
 	append(&waypoints_data, [2]i32{9, 9})
+	append(&waypoints_data, [2]i32{2, 9})
 
 	// astar test with 1 way point
-    test_idx :i32 = 1
+    test_idx :i32 = 2
     current := enemy.grid_pos
     target := waypoints_data[test_idx]
 
     tmp_path: [dynamic][2]i32 = find_path(target=target, current=current)
+
 	x, y: f32
-	for p in tmp_path {
-		x = (f32(p[0]) + 0.5) * TILE_WIDTH
-		y = (f32(p[1]) + 0.5) * TILE_WIDTH
+	// for p in tmp_path {
+	// 	x = (f32(p[0])) * TILE_WIDTH
+	// 	y = (f32(p[1])) * TILE_WIDTH
+	// 	fmt.printfln("path grid position: %v, screen position: %v, %v", p, x, y)
+	// }
+	for p in waypoints_data {
+		x = (f32(p[0])) * TILE_WIDTH
+		y = (f32(p[1])) * TILE_WIDTH
 		fmt.printfln("path grid position: %v, screen position: %v, %v", p, x, y)
 	}
+
+	waypoint_id: i32 = 1
+	waypoint_id_ptr: ^i32
+	waypoint_id_ptr = &waypoint_id
 
 	for !rl.WindowShouldClose() {
 
 		// update game input
 		update_game(&game)
-		update_enemy(&enemy, tmp_path)
+		// update_enemy2(&enemy, waypoints_data, waypoint_id_ptr)
+		update_enemy(&enemy, tmp_path, waypoint_id_ptr)
 
 		// render game window
         rl.BeginTextureMode(game.view)
 		rl.ClearBackground(BACKGROUND)
 		rl.BeginMode3D(game.camera)
 		draw_level(game)
-		draw_enemy(enemy, game)
+		// draw_enemy(enemy, game)
+		draw_enemy_world(enemy, game)
 		rl.EndMode3D()
 		rl.EndTextureMode()
 
