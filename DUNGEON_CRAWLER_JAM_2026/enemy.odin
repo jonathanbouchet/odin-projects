@@ -4,7 +4,6 @@ import "core:fmt"
 import "core:math"
 import "core:math/linalg"
 import rl "vendor:raylib"
-// import pg "../../../ODIN_REPO/external_packages/odin_pathgrid"
 
 PatrolState :: enum {
     PATROL,
@@ -32,16 +31,6 @@ enemy_grid_to_world :: proc(enemy: ^Enemy) {
     x: f32 = (f32(enemy.grid_pos[0]) + 0.5) * TILE_SIZE
 	y: f32 = (f32(enemy.grid_pos[1]) + 0.5) * TILE_SIZE
     enemy.position = rl.Vector3{x, TILE_SIZE/2, y}
-}
-
-find_closest_waypoint :: proc(enemy: Enemy, waypoints: [dynamic][2]i32) {
-    enemy_grid_pos:= enemy.grid_pos
-    for i in 0..<len(waypoints){
-        waypoint_pos := waypoints[i]
-        dist_sq := (waypoint_pos[0] - i32(enemy_grid_pos[0])) * (waypoint_pos[0] - i32(enemy_grid_pos[0])) +
-            (waypoint_pos[1] - i32(enemy_grid_pos[1])) * (waypoint_pos[1] - i32(enemy_grid_pos[1]))
-        // fmt.printfln("waypoint %v pos: %v, enemy_pos:%v, dist: %v", i, waypoint_pos, enemy_grid_pos, dist_sq)
-    }
 }
 
 find_path :: proc(target: [2]i32, current: [2]i32) -> [dynamic][2]i32{
@@ -93,82 +82,51 @@ find_path :: proc(target: [2]i32, current: [2]i32) -> [dynamic][2]i32{
 
 move_enemy :: proc(enemy: ^Enemy, target: [2]i32){
     dt := rl.GetFrameTime()
-    lerp_speed : f32 = 1.0
-    v1 := rl.Vector2{f32(enemy.grid_pos[0]), f32(enemy.grid_pos[1])}
-    v2 := rl.Vector2{f32(target[0]), f32(target[1])}
 
-    dir_x := (target[0] - enemy.grid_pos[0])
-    dir_y := (target[1] - enemy.grid_pos[1])
-    // current := rl.Vector2{f32(path[id^][0])*TILE_WIDTH, f32(path[id^][1])*TILE_WIDTH}
-    // enemy_pos := rl.Vector2{f32(enemy.position[0])*TILE_WIDTH, f32(enemy.position[2])*TILE_WIDTH} //3D
-    dist_squared := rl.Vector2Distance(v1, v2)
+    current := rl.Vector2{(f32(target[0]) + 0.5)*TILE_WIDTH, (f32(target[1]) + 0.5)*TILE_WIDTH}
+    enemy_pos := rl.Vector2{f32(enemy.position[0])*TILE_WIDTH, f32(enemy.position[2])*TILE_WIDTH} //3D
 
+    dir_x := (current[0] - enemy_pos[0])
+    dir_y := (current[1] - enemy_pos[1])
+
+    dist_squared := rl.Vector2Distance(current, enemy_pos)
+    // fmt.printfln("in move enemy, enemy position :%v, target position:%v, distance:%v", enemy_pos, current, dist_squared)
+
+    // updating world position
     enemy.position[0] += (f32(dir_x) / dist_squared) * enemy.patrol_speed * dt
     enemy.position[2] += (f32(dir_y) / dist_squared) * enemy.patrol_speed * dt
-    fmt.printfln("enemy position :%v", enemy.position)
-    // current_pos := rl.Vector2Lerp(v1, v2, lerp_speed)
 
-    // current_pos := linalg.lerp(v1, v2, lerp_speed)
-    // current_pos_world := rl.Vector3{current_pos[0], TILE_SIZE/2, current_pos[1]}
-    // enemy.position = current_pos_world
+    // updating grid position
+    enemy.grid_pos = [2]i32{i32(math.floor(enemy.position[0])), i32(math.floor(enemy.position[2]))}
 }
 
 update_enemy :: proc(enemy: ^Enemy, path: [dynamic][2]i32, id: ^i32) {
-    current := rl.Vector2{f32(path[id^][0])*TILE_WIDTH, f32(path[id^][1])*TILE_WIDTH} // position of waypoint in 2D
-    enemy_pos := rl.Vector2{f32(enemy.position[0])*TILE_WIDTH, f32(enemy.position[2])*TILE_WIDTH} //position of player in 3D
+    // position of waypoint: conversion tile frame to world 
+    // location at the center of the tile
+    // fmt.printfln("waypoint id %v tile frame: %v",id^, path[id^])
+    current := rl.Vector2{(f32(path[id^][0]) + 0.5)*TILE_WIDTH, (f32(path[id^][1]) + 0.5)*TILE_WIDTH} 
+    // position of enemy: conversion tile frame to world
+    // location at the center of the tile
+    // enemy.position is a 3D vector where y is fixed at half a tile
+    // x -> x, y -> z
+    // added half a tile with enemy_grid_to_world
+    enemy_pos := rl.Vector2{f32(enemy.position[0])*TILE_WIDTH, f32(enemy.position[2])*TILE_WIDTH}
     dist_squared := rl.Vector2Distance(current, enemy_pos)
-    // fmt.printfln("waypoint id %v: %v, enemy pos: %v, dist squared: %v", id, current, enemy_pos, dist_squared)
+    // fmt.printfln("target id %v, pos: %v, enemy pos: %v, dist squared: %v", id^, current, enemy_pos, dist_squared)
 
-    if dist_squared > 25 {
-        fmt.printfln("moving to waypoint %v, distance: %v, current: %v, player: %v", id^, dist_squared, current, enemy_pos)
-        move_enemy(enemy, path[id^])
-    }
-    else {
-        // enemy has reached the current waypoint in the path, go to the next one
-        fmt.printfln("current waypoint id: %v, reached at distance: %v", id^, dist_squared)
-        if id^ > i32(len(path)){
-            id^ = 0
+    if true {
+        // threshold is half a TILE size
+        if dist_squared > 4 {
+            // fmt.printfln("moving to waypoint %v, distance: %v, current: %v, player: %v", id^, dist_squared, current, enemy_pos)
+            move_enemy(enemy, path[id^])
         } else {
-            id^ += 1
-        }
-    }
-}
-
-move_enemy2 :: proc(enemy: ^Enemy, target: [2]i32, dt: f32) -> bool {
-    // Convert waypoint tile coordinates to world-space X/Z.
-    target_x := (f32(target[0]) + 0.5) * TILE_WIDTH
-    target_z := (f32(target[1]) + 0.5) * TILE_WIDTH
-
-    dx := target_x - enemy.position[0]
-    dz := target_z - enemy.position[2]
-    distance := math.sqrt(dx*dx + dz*dz)
-    fmt.printfln("distance: %v", distance)
-
-    step := enemy.patrol_speed * dt
-
-    if distance <= step || distance < 10 {
-        enemy.position[0] = target_x
-        enemy.position[2] = target_z
-        return true // Reached this waypoint
-    }
-
-    enemy.position[0] += (dx / distance) * step
-    enemy.position[2] += (dz / distance) * step
-    return false
-}
-
-update_enemy2 :: proc(enemy: ^Enemy, path: [dynamic][2]i32, id: ^i32) {
-    if len(path) == 0 {
-        return
-    }
-
-    dt := rl.GetFrameTime()
-    reached := move_enemy2(enemy, path[id^], dt)
-
-    if reached {
-        id^ += 1
-        if id^ >= i32(len(path)) {
-            id^ = 0
+            // enemy has reached the current waypoint in the path, go to the next one
+            // fmt.printfln("current waypoint id: %v, reached at distance: %v", id^, dist_squared)
+            if id^ >= i32(len(path)) - 1 {
+                id^ = 0
+            } else {
+                id^ += 1
+            }
         }
     }
 }
