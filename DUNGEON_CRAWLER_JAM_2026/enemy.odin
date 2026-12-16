@@ -21,10 +21,10 @@ Enemy :: struct {
     position:   rl.Vector3,
     state: PatrolState,
     patrol_speed:  f32,
-    search_speed:  i32,
-    target_pos: [2]i32,
-    target_idx:    i32,
+    chase_speed:  f32,
     has_reached_target: bool,
+    detection_area: f32,
+    player_detected: bool,
     path: [dynamic][2]i32,
     waypoint_id: ^i32,
 }
@@ -104,7 +104,23 @@ move_enemy :: proc(enemy: ^Enemy){
     enemy.grid_pos = [2]i32{i32(math.floor(enemy.position[0])), i32(math.floor(enemy.position[2]))}
 }
 
-update_enemy :: proc(enemy: ^Enemy) {
+search_player :: proc(enemy: ^Enemy, game: Game) {
+    player_pos := rl.Vector2{(f32(game.player.grid_pos[0]) + 0.5)*TILE_WIDTH, (f32(game.player.grid_pos[1]) + 0.5)*TILE_WIDTH} 
+    enemy_pos := rl.Vector2{f32(enemy.position[0])*TILE_WIDTH, f32(enemy.position[2])*TILE_WIDTH}
+    dist_squared := rl.Vector2Distance(player_pos, enemy_pos)
+    if dist_squared < enemy.detection_area{
+        enemy.player_detected = true
+        enemy.state = .CHASE
+    }
+     else {
+        enemy.player_detected = false
+        enemy.state = .PATROL
+     }
+}
+
+update_enemy :: proc(enemy: ^Enemy, game: Game) {
+    // search for player first
+    search_player(enemy, game)
     // position of waypoint: conversion tile frame to world 
     // location at the center of the tile
     current := rl.Vector2{(f32(enemy.path[enemy.waypoint_id^][0]) + 0.5)*TILE_WIDTH, (f32(enemy.path[enemy.waypoint_id^][1]) + 0.5)*TILE_WIDTH} 
@@ -143,6 +159,16 @@ draw_enemy :: proc(enemy: Enemy, game: Game) {
 }
 
 draw_enemy_world :: proc(enemy: Enemy, game: Game) {
-    // fmt.printfln("enemy world pos: %v", enemy.position)
     rl.DrawModelEx(game.models["enemy"], enemy.position, rl.Vector3{0, 1, 0}, 0.0, 1.0, rl.RAYWHITE)
+    start_pos := rl.Vector3{enemy.position[0], 0.0 ,enemy.position[2]}
+    end_pos := rl.Vector3{enemy.position[0], 0.01 ,enemy.position[2]}
+    // detection area is 1 to 2 units 3D world
+    rl.DrawCylinderEx(
+        start_pos,
+         end_pos, 
+         1, 
+         2, 
+         20, 
+         rl.Color{255, 0, 0, 100} if enemy.state == .CHASE else rl.Color{0, 255, 0, 100}
+    )
 }

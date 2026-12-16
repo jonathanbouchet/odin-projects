@@ -18,17 +18,23 @@ BACKGROUND :: rl.Color{8, 24, 32, 255}
 BACKGROUND_UI :: rl.Color{46, 34, 47, 255}
 OUTLINE_UI :: rl.Color{0, 0, 0, 100}
 CROSSHAIR :: rl.Color{57, 255, 20, 255}
-// WIDTH :: 640
-// HEIGHT :: 400
-// WIDTH_UI :: 160
-// WIDTH_FULL :: 800
-// HEIGHT_FULL:: 400
 
-WIDTH :: 300
+// WIDTH :: 300
+// HEIGHT :: 240
+// WIDTH_UI :: 100
+// WIDTH_FULL :: 400
+// HEIGHT_FULL:: 240
+
+WIDTH :: 320
 HEIGHT :: 240
-WIDTH_UI :: 100
+WIDTH_UI :: 80
 WIDTH_FULL :: 400
 HEIGHT_FULL:: 240
+UI_MAP_X_OFFSET :: 5
+UI_MAP_Y :: 140
+UI_TEXT_X_OFFSET :: 5
+UI_TEXT_X_HP :: 20
+UI_TEXT_Y_MP :: 40
 
 draw_debug :: proc(game: Game, enemy: Enemy) {
     /*
@@ -40,7 +46,7 @@ draw_debug :: proc(game: Game, enemy: Enemy) {
     defer delete(current_map_str)
 	player_pos_str := strings.clone_to_cstring(fmt.tprintf("[%v, %v], NEXT TILE ID %v, FACING: %v", game.player.grid_pos[0], game.player.grid_pos[1], game.player.next_tile, game.player.facing))
     defer delete(player_pos_str)
-	enemy_target_idx_str := strings.clone_to_cstring(fmt.tprintf("enemy target IDX: %v, pos: %v", enemy.target_idx, enemy.target_pos))
+	enemy_target_idx_str := strings.clone_to_cstring(fmt.tprintf("enemy state: %v", enemy.state))
 	defer delete(enemy_target_idx_str)
     rl.DrawFPS(0, 0)
 	rl.DrawText(current_map_str, 0, 20, 20, CROSSHAIR)
@@ -182,8 +188,9 @@ main :: proc() {
 	enemy := Enemy {
 		grid_pos = {2, 3},
 		state = .PATROL,
-		patrol_speed = 1.0,
-		search_speed = 20,
+		patrol_speed = 2.0,
+		chase_speed = 4.0,
+		detection_area = 64 // 2 tiles
 	}
 	enemy_grid_to_world(&enemy)
 
@@ -223,7 +230,7 @@ main :: proc() {
 		// update game input
 		update_game(&game)
 		// update_enemy(&enemy, tmp_path, waypoint_id_ptr)
-		update_enemy(&enemy)
+		update_enemy(&enemy, game)
 
 		// render game window
         rl.BeginTextureMode(game.view)

@@ -67,29 +67,27 @@ draw_minimap :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, tmp_p
             // fmt.printfln("pos_ui: %v", pos_ui)
             // rl.DrawTextureV(game.ui.minimap.textures[game.current_map[z][x]], pos_ui, rl.RAYWHITE)
             // to accomodate the screen resolution: factor 5
-            pos_ui := rl.Vector2{f32(WIDTH + 20 + x * 5), f32(140 + z * 5)}
+            pos_ui := rl.Vector2{f32(WIDTH + 10 + x * 5), f32(140 + z * 5)}
             rl.DrawTextureEx(game.ui.minimap.textures[game.current_map[z][x]], pos_ui, 0.0, 0.5, rl.RAYWHITE)
         }
     }
     // draw player current position
-    // player_pos_ui := rl.Vector2{f32(WIDTH + 30 + game.player.grid_pos[0] * 10), f32(270 + game.player.grid_pos[1] * 10)}
-    // rl.DrawTextureV(game.ui.minimap.textures[3], player_pos_ui, rl.RAYWHITE)
-    player_pos_ui := rl.Vector2{f32(WIDTH + 20 + game.player.grid_pos[0] * 5), f32(140 + game.player.grid_pos[1] * 5)}
+    player_pos_ui := rl.Vector2{f32(WIDTH + UI_MAP_X_OFFSET + game.player.grid_pos[0] * 5), f32(140 + game.player.grid_pos[1] * 5)}
     rl.DrawTextureEx(game.ui.minimap.textures[3], player_pos_ui, 0.0, 0.5, rl.RAYWHITE)
 
     // draw waypoints
     for waypoint in waypoints{
-        waypoint_pos := rl.Vector2{f32(WIDTH + 20 + waypoint[0] * 5), f32(140 + waypoint[1] * 5)}
+        waypoint_pos := rl.Vector2{f32(WIDTH + UI_MAP_X_OFFSET + waypoint[0] * 5), f32(UI_MAP_Y + waypoint[1] * 5)}
         rl.DrawTextureEx(game.ui.minimap.textures[4], waypoint_pos, 0.0, 0.5, rl.RAYWHITE)        
     }
 
     // draw enemy
-    enemy_pos := rl.Vector2{f32(WIDTH + 20 + enemy.grid_pos[0] * 5), f32(140 + enemy.grid_pos[1] * 5)}
+    enemy_pos := rl.Vector2{f32(WIDTH + UI_MAP_X_OFFSET + enemy.grid_pos[0] * 5), f32(UI_MAP_Y + enemy.grid_pos[1] * 5)}
     rl.DrawTextureEx(game.ui.minimap.textures[5], enemy_pos, 0.0, 0.5, rl.RAYWHITE) 
     
     // draw path
     for p in tmp_path{
-        pos := rl.Vector2{f32(WIDTH + 20 + p[0] * 5), f32(140 + p[1] * 5)}
+        pos := rl.Vector2{f32(WIDTH + UI_MAP_X_OFFSET + p[0] * 5), f32(UI_MAP_Y + p[1] * 5)}
         rl.DrawTextureEx(game.ui.minimap.textures[6], pos, 0.0, 0.5, rl.RAYWHITE) 
     }
 }
@@ -108,8 +106,8 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, path: [dyn
     player_mp_str := strings.clone_to_cstring(fmt.tprintf("MP\t%v", game.player.mp))
     defer delete(player_hp_str)
     defer delete(player_mp_str)
-    player_hp_str_pos := rl.Vector2{WIDTH + 10, 20}
-    player_mp_str_pos := rl.Vector2{WIDTH + 10, 40}
+    player_hp_str_pos := rl.Vector2{WIDTH + UI_TEXT_X_OFFSET, UI_TEXT_X_HP}
+    player_mp_str_pos := rl.Vector2{WIDTH + UI_TEXT_X_OFFSET, UI_TEXT_Y_MP}
     font_size: f32 = 20
     spacing: f32 = 1
     rl.DrawTextEx(game.ui.font, player_hp_str, player_hp_str_pos, font_size, spacing, rl.DARKGRAY)
