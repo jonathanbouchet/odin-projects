@@ -71,6 +71,24 @@ Engage in Minoataur's maze lair, avoud the `medusas` that will transform you int
 
 - switch to `400x240` (it looks so tiny ...), added waypoints, player, enemy, path icons on the minimap, fixed some textures
 
+## 2026-12-15, Day #4
+### Status
+- [x] added enemy patrol and chase state when detected:
+    - how it works for now: the enemy moves on a determined path (waypoints). When the player enters its `detection_area`, the enemy moves towards him
+    - I have added a disk area to show the detection area, as well as color coding (maybe for debugging)
+- [x] added the texture that represents the player (= an egg) and when the enemy collides with the player, it shows the partial `stone` egg
+- that will be the health system: instead of `HP` values, the player `egg` will have a values, 1/3 stoned, 2/3 stones, full stone = death [wip]
+    - `TO DO`: what is the mechanism to transition from htese values ? time based
+        - if you leave the `detection_area`, you stop loosing life
+- [x] brainstorm the game mechanic: to defeat the medusa, you need to find a `mirror` item that will alllow the player to reveal its identity
+    - when the minotaur is revealed, it enters the combat phase 
+    - there will be another game item: `sword` that will just boost your atk value. Example: Minotaur has MP=100.
+        - hitting the head  -> 25 HP (with sword: 50 HP)
+        - hitting the torse -> 10 HP (with sword: 20 HP)
+    - after the minotaur is hit, we reset the medusa and the player has to re-reveal the minotaur again
+
+<img src="v2.png" width="200">
+
 ### DO NOT DELETE
 
 I'm applying a `texture2D` on a mesh like this:
