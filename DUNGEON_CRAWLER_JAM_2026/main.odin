@@ -15,8 +15,8 @@ MAP_H :: 12
 MOVE_SPEED :: 8.0 // Interpolation speed for movement
 TURN_SPEED :: 8.0 // Interpolation speed for rotation
 BACKGROUND :: rl.Color{8, 24, 32, 255}
-BACKGROUND_UI :: rl.Color{46, 34, 47, 255}
-OUTLINE_UI :: rl.Color{0, 0, 0, 100}
+BACKGROUND_UI :: rl.Color{8, 24, 32, 255}
+OUTLINE_UI :: rl.Color{224, 248, 208, 255}
 CROSSHAIR :: rl.Color{57, 255, 20, 255}
 
 // WIDTH :: 300
@@ -42,16 +42,18 @@ draw_debug :: proc(game: Game, enemy: Enemy) {
     - draw the FPS number
     - draw lines, h and v, representing the mid-screen
     */
-	current_map_str := strings.clone_to_cstring(fmt.tprintf("MAP: %v", game.current_map_id))
-    defer delete(current_map_str)
+	// current_map_str := strings.clone_to_cstring(fmt.tprintf("MAP: %v", game.current_map_id))
+    // defer delete(current_map_str)
+	fps_str := strings.clone_to_cstring(fmt.tprintf("FPS: %v", rl.GetFPS()))
+    defer delete(fps_str)
 	player_pos_str := strings.clone_to_cstring(fmt.tprintf("[%v, %v], NEXT TILE ID %v, FACING: %v", game.player.grid_pos[0], game.player.grid_pos[1], game.player.next_tile, game.player.facing))
     defer delete(player_pos_str)
 	enemy_target_idx_str := strings.clone_to_cstring(fmt.tprintf("enemy state: %v", enemy.state))
 	defer delete(enemy_target_idx_str)
-    rl.DrawFPS(0, 0)
-	rl.DrawText(current_map_str, 0, 20, 20, CROSSHAIR)
-	rl.DrawText(player_pos_str, 0, 40, 20, CROSSHAIR)
-	rl.DrawText(enemy_target_idx_str, 0, 60, 20, CROSSHAIR)
+    // rl.DrawFPS(0, 0)
+	rl.DrawText(fps_str, 0, 0, 10, CROSSHAIR)
+	rl.DrawText(player_pos_str, 0, 10, 10, CROSSHAIR)
+	rl.DrawText(enemy_target_idx_str, 0, 20, 10, CROSSHAIR)
     rl.DrawLineV(rl.Vector2{0, HEIGHT_FULL/2}, {WIDTH, HEIGHT_FULL/2}, CROSSHAIR)
     rl.DrawLineV(rl.Vector2{WIDTH/2, 0}, {WIDTH/2, HEIGHT}, CROSSHAIR)
 }
