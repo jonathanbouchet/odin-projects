@@ -86,15 +86,10 @@ move_enemy :: proc(enemy: ^Enemy, game: Game){
     target: [2]i32
 
     if enemy.state == .CHASE {
-        target = [2]i32{
-            (i32(game.player.grid_pos[0]*WIDTH) + i32(0.5*TILE_WIDTH)), 
-            (i32(game.player.grid_pos[1]*WIDTH) + i32(0.5*TILE_WIDTH))
-        } 
+        target = [2]i32{i32(game.player.grid_pos[0]), i32(game.player.grid_pos[1])} 
     } else {
         target = enemy.path[enemy.waypoint_id^]
     }
-
-    // target:= enemy.path[enemy.waypoint_id^]
 
     current := rl.Vector2{(f32(target[0]) + 0.5)*TILE_WIDTH, (f32(target[1]) + 0.5)*TILE_WIDTH}
     enemy_pos := rl.Vector2{f32(enemy.position[0])*TILE_WIDTH, f32(enemy.position[2])*TILE_WIDTH} //3D
@@ -117,7 +112,7 @@ search_player :: proc(enemy: ^Enemy, game: Game) {
     player_pos := rl.Vector2{(f32(game.player.grid_pos[0]) + 0.5)*TILE_WIDTH, (f32(game.player.grid_pos[1]) + 0.5)*TILE_WIDTH} 
     enemy_pos := rl.Vector2{f32(enemy.position[0])*TILE_WIDTH, f32(enemy.position[2])*TILE_WIDTH}
     dist_squared := rl.Vector2Distance(player_pos, enemy_pos)
-    if dist_squared < enemy.detection_area{
+    if dist_squared < enemy.detection_area {
         enemy.player_detected = true
         enemy.state = .CHASE
     } else {
@@ -148,14 +143,15 @@ update_enemy :: proc(enemy: ^Enemy, game: Game) {
     // fmt.printfln("target id %v, pos: %v, enemy pos: %v, dist squared: %v", enemy.waypoint_id^, current, enemy_pos, dist_squared)
 
     if true {
-        // threshold is half a TILE size
-        if dist_squared > 16 {
+        if enemy.state == .CHASE {
+            move_enemy(enemy, game)
+        } else if dist_squared > 16 && enemy.state == .PATROL {
+            // threshold is half a TILE size
             // fmt.printfln("moving to waypoint %v, distance: %v, current: %v, player: %v", enemy.waypoint_id^, dist_squared, current, enemy_pos)
             move_enemy(enemy, game)
         } else {
             // enemy has reached the current waypoint in the path, go to the next one
             // fmt.printfln("current waypoint id: %v, reached at distance: %v", enemy.waypoint_id^, dist_squared)
-            // if id^ >= i32(len(path)) - 1 {
             if enemy.waypoint_id^ >= i32(len(enemy.path)) - 1 {
                 enemy.waypoint_id^ = 0
             } else {
