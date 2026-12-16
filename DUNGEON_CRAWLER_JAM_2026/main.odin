@@ -30,8 +30,8 @@ HEIGHT :: 240
 WIDTH_UI :: 80
 WIDTH_FULL :: 400
 HEIGHT_FULL:: 240
-UI_MAP_X_OFFSET :: 5
-UI_MAP_Y :: 160
+UI_MAP_X_OFFSET :: 10
+UI_MAP_Y :: 170
 UI_TEXT_X_OFFSET :: 5
 UI_TEXT_Y_HP :: 10
 UI_TEXT_Y_MP :: 30
@@ -46,7 +46,7 @@ draw_debug :: proc(game: Game, enemy: Enemy) {
     // defer delete(current_map_str)
 	fps_str := strings.clone_to_cstring(fmt.tprintf("FPS: %v", rl.GetFPS()))
     defer delete(fps_str)
-	player_pos_str := strings.clone_to_cstring(fmt.tprintf("[%v, %v], NEXT TILE ID %v, FACING: %v", game.player.grid_pos[0], game.player.grid_pos[1], game.player.next_tile, game.player.facing))
+	player_pos_str := strings.clone_to_cstring(fmt.tprintf("[%v, %v], FACING: %v", game.player.grid_pos[0], game.player.grid_pos[1], game.player.facing))
     defer delete(player_pos_str)
 	enemy_target_idx_str := strings.clone_to_cstring(fmt.tprintf("enemy state: %v", enemy.state))
 	defer delete(enemy_target_idx_str)
@@ -104,7 +104,7 @@ main :: proc() {
     }
 
 	rl.SetConfigFlags({.MSAA_4X_HINT, .VSYNC_HINT, .WINDOW_HIGHDPI})
-	rl.InitWindow(WIDTH_FULL, HEIGHT_FULL, "dungeon crwaler")
+	rl.InitWindow(WIDTH_FULL, HEIGHT_FULL, "dungeon crawler jam 2026: ThEGGeus")
 	defer rl.CloseWindow()
 	rl.SetTargetFPS(60)
 
@@ -140,7 +140,6 @@ main :: proc() {
 	ui_main: Ui_Main = {
 		ui_container = rl.Rectangle{f32(WIDTH), 0, f32(WIDTH_UI), HEIGHT},
 		font = rl.LoadFontEx("assets/fonts/Greek-Freak.ttf", 64, nil, 0),
-		// font = rl.LoadFontEx("assets/fonts/ARCADECLASSIC.TTF", 64, nil, 0),
 		minimap = MiniMap {
 			textures = 
 			[7]rl.Texture2D{
@@ -154,7 +153,7 @@ main :: proc() {
 			},
 		},
 		player_icon = Player_Icon {
-			position = rl.Vector2{WIDTH - 8, 50},
+			position = rl.Vector2{WIDTH - 8, 70},
 			textures = [2]rl.Texture2D{
 				rl.LoadTexture("assets/textures/egg-1.png"),
 				rl.LoadTexture("assets/textures/egg-2.png"),
@@ -162,6 +161,34 @@ main :: proc() {
 			rotation = 0.0,
 			scale = 3.0,
 		},
+		items_frame = [2]Frame_Item{
+			Frame_Item{
+				position = rl.Vector2{WIDTH + 5 , 50},
+				texture = rl.LoadTexture("assets/textures/item_frame.png"),
+				rotation = 0.0,
+				scale = 1.0,
+			},
+			Frame_Item{
+				position = rl.Vector2{WIDTH + 10 + 32, 50},
+				texture = rl.LoadTexture("assets/textures/item_frame.png"),
+				rotation = 0.0,
+				scale = 1.0,
+			}
+		},
+		mirror = Item {
+			position = rl.Vector2{WIDTH + 3, 40},
+			texture = rl.LoadTexture("assets/textures/mirror.png"),
+			rotation = 0.0,
+			scale = 1.2,
+			state = .EQUIPPED,
+		},
+		sword = Item {
+			position = rl.Vector2{WIDTH + 6 + 32, 40},
+			texture = rl.LoadTexture("assets/textures/sword.png"),
+			rotation = 0.0,
+			scale = 1.4,
+			state = .EQUIPPED,
+		}
 	}
 
 	game:= Game{
@@ -240,7 +267,6 @@ main :: proc() {
 
 		// update game input
 		update_game(&game)
-		// update_enemy(&enemy, tmp_path, waypoint_id_ptr)
 		update_enemy(&enemy, game)
 
 		// render game window
