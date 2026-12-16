@@ -2,7 +2,6 @@ package main
 
 import "core:fmt"
 import "core:math"
-import "core:math/linalg"
 import rl "vendor:raylib"
 
 PatrolState :: enum {
@@ -13,7 +12,7 @@ PatrolState :: enum {
 }
 
 WayPoints :: struct {
-    data: [dynamic][2]i32
+    data: [dynamic][2]i32,
 }
 
 Enemy :: struct {
@@ -82,10 +81,20 @@ find_path :: proc(target: [2]i32, current: [2]i32) -> [dynamic][2]i32{
     return tmp
 }
 
-move_enemy :: proc(enemy: ^Enemy){
+move_enemy :: proc(enemy: ^Enemy, game: Game){
     dt := rl.GetFrameTime()
+    target: [2]i32
 
-    target:= enemy.path[enemy.waypoint_id^]
+    if enemy.state == .CHASE {
+        target = [2]i32{
+            (i32(game.player.grid_pos[0]*WIDTH) + i32(0.5*TILE_WIDTH)), 
+            (i32(game.player.grid_pos[1]*WIDTH) + i32(0.5*TILE_WIDTH))
+        } 
+    } else {
+        target = enemy.path[enemy.waypoint_id^]
+    }
+
+    // target:= enemy.path[enemy.waypoint_id^]
 
     current := rl.Vector2{(f32(target[0]) + 0.5)*TILE_WIDTH, (f32(target[1]) + 0.5)*TILE_WIDTH}
     enemy_pos := rl.Vector2{f32(enemy.position[0])*TILE_WIDTH, f32(enemy.position[2])*TILE_WIDTH} //3D
@@ -111,8 +120,7 @@ search_player :: proc(enemy: ^Enemy, game: Game) {
     if dist_squared < enemy.detection_area{
         enemy.player_detected = true
         enemy.state = .CHASE
-    }
-     else {
+    } else {
         enemy.player_detected = false
         enemy.state = .PATROL
      }
@@ -121,9 +129,14 @@ search_player :: proc(enemy: ^Enemy, game: Game) {
 update_enemy :: proc(enemy: ^Enemy, game: Game) {
     // search for player first
     search_player(enemy, game)
-    // position of waypoint: conversion tile frame to world 
-    // location at the center of the tile
-    current := rl.Vector2{(f32(enemy.path[enemy.waypoint_id^][0]) + 0.5)*TILE_WIDTH, (f32(enemy.path[enemy.waypoint_id^][1]) + 0.5)*TILE_WIDTH} 
+    current: rl.Vector2
+    if enemy.state == .CHASE{
+        current = rl.Vector2{(f32(game.player.grid_pos[0]) + 0.5)*TILE_WIDTH, (f32(game.player.grid_pos[1]) + 0.5)*TILE_WIDTH} 
+    } else {
+        // position of waypoint: conversion tile frame to world 
+        // location at the center of the tile
+        current = rl.Vector2{(f32(enemy.path[enemy.waypoint_id^][0]) + 0.5)*TILE_WIDTH, (f32(enemy.path[enemy.waypoint_id^][1]) + 0.5)*TILE_WIDTH} 
+    }
 
     // position of enemy: conversion tile frame to world
     // location at the center of the tile
@@ -138,7 +151,7 @@ update_enemy :: proc(enemy: ^Enemy, game: Game) {
         // threshold is half a TILE size
         if dist_squared > 16 {
             // fmt.printfln("moving to waypoint %v, distance: %v, current: %v, player: %v", enemy.waypoint_id^, dist_squared, current, enemy_pos)
-            move_enemy(enemy)
+            move_enemy(enemy, game)
         } else {
             // enemy has reached the current waypoint in the path, go to the next one
             // fmt.printfln("current waypoint id: %v, reached at distance: %v", enemy.waypoint_id^, dist_squared)
@@ -162,13 +175,13 @@ draw_enemy_world :: proc(enemy: Enemy, game: Game) {
     rl.DrawModelEx(game.models["enemy"], enemy.position, rl.Vector3{0, 1, 0}, 0.0, 1.0, rl.RAYWHITE)
     start_pos := rl.Vector3{enemy.position[0], 0.0 ,enemy.position[2]}
     end_pos := rl.Vector3{enemy.position[0], 0.01 ,enemy.position[2]}
-    // detection area is 1 to 2 units 3D world
+    // detection area is 1 to 3 units 3D world
     rl.DrawCylinderEx(
         start_pos,
          end_pos, 
          1, 
-         2, 
+         3, 
          20, 
-         rl.Color{255, 0, 0, 100} if enemy.state == .CHASE else rl.Color{0, 255, 0, 100}
+         rl.Color{255, 0, 0, 100} if enemy.state == .CHASE else rl.Color{0, 255, 0, 100},
     )
 }

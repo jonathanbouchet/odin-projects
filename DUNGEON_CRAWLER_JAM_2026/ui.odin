@@ -9,11 +9,20 @@ BUTTON_STATE :: enum{
 	PRESSED,
 }
 
+Player_Icon :: struct {
+    position: rl.Vector2,
+    textures: [2]rl.Texture2D,
+    rotation: f32,
+    scale: f32,
+    state_changed: bool,
+}
+
 Ui_Main :: struct {
     ui_container: rl.Rectangle,
     font: rl.Font,
     buttons: [dynamic]Button,
     minimap: MiniMap,
+    player_icon: Player_Icon,
 }
 
 Button :: struct {
@@ -67,7 +76,7 @@ draw_minimap :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, tmp_p
             // fmt.printfln("pos_ui: %v", pos_ui)
             // rl.DrawTextureV(game.ui.minimap.textures[game.current_map[z][x]], pos_ui, rl.RAYWHITE)
             // to accomodate the screen resolution: factor 5
-            pos_ui := rl.Vector2{f32(WIDTH + 10 + x * 5), f32(140 + z * 5)}
+            pos_ui := rl.Vector2{f32(WIDTH + 10 + x * 5), f32(UI_MAP_Y + z * 5)}
             rl.DrawTextureEx(game.ui.minimap.textures[game.current_map[z][x]], pos_ui, 0.0, 0.5, rl.RAYWHITE)
         }
     }
@@ -106,12 +115,21 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, path: [dyn
     player_mp_str := strings.clone_to_cstring(fmt.tprintf("MP\t%v", game.player.mp))
     defer delete(player_hp_str)
     defer delete(player_mp_str)
-    player_hp_str_pos := rl.Vector2{WIDTH + UI_TEXT_X_OFFSET, UI_TEXT_X_HP}
+    player_hp_str_pos := rl.Vector2{WIDTH + UI_TEXT_X_OFFSET, UI_TEXT_Y_HP}
     player_mp_str_pos := rl.Vector2{WIDTH + UI_TEXT_X_OFFSET, UI_TEXT_Y_MP}
     font_size: f32 = 20
     spacing: f32 = 1
     rl.DrawTextEx(game.ui.font, player_hp_str, player_hp_str_pos, font_size, spacing, rl.DARKGRAY)
     rl.DrawTextEx(game.ui.font, player_mp_str, player_mp_str_pos, font_size, spacing, rl.DARKGRAY)
+
+    // draw player icon
+    rl.DrawTextureEx(
+        game.ui.player_icon.textures[0] if enemy.state == .PATROL else game.ui.player_icon.textures[1], 
+        game.ui.player_icon.position,
+        game.ui.player_icon.rotation,
+        game.ui.player_icon.scale,
+        rl.RAYWHITE
+    )
 
     // minimap testing
     draw_minimap(game, waypoints, enemy, path)

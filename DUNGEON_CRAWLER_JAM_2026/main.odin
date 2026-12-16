@@ -31,10 +31,10 @@ WIDTH_UI :: 80
 WIDTH_FULL :: 400
 HEIGHT_FULL:: 240
 UI_MAP_X_OFFSET :: 5
-UI_MAP_Y :: 140
+UI_MAP_Y :: 160
 UI_TEXT_X_OFFSET :: 5
-UI_TEXT_X_HP :: 20
-UI_TEXT_Y_MP :: 40
+UI_TEXT_Y_HP :: 10
+UI_TEXT_Y_MP :: 30
 
 draw_debug :: proc(game: Game, enemy: Enemy) {
     /*
@@ -151,6 +151,15 @@ main :: proc() {
 				rl.LoadTexture("assets/textures/path_icon.png"),
 			},
 		},
+		player_icon = Player_Icon {
+			position = rl.Vector2{WIDTH - 8, 50},
+			textures = [2]rl.Texture2D{
+				rl.LoadTexture("assets/textures/egg-1.png"),
+				rl.LoadTexture("assets/textures/egg-2.png"),
+			},
+			rotation = 0.0,
+			scale = 3.0,
+		},
 	}
 
 	game:= Game{
@@ -190,7 +199,7 @@ main :: proc() {
 		state = .PATROL,
 		patrol_speed = 2.0,
 		chase_speed = 4.0,
-		detection_area = 64 // 2 tiles
+		detection_area = 96, // 3 tiles
 	}
 	enemy_grid_to_world(&enemy)
 
