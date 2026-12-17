@@ -176,14 +176,14 @@ main :: proc() {
 			texture = rl.LoadTexture("assets/textures/mirror.png"),
 			rotation = 0.0,
 			scale = 1.2,
-			state = .EQUIPPED,
+			state = .FREE,
 		},
 		sword = Item {
 			position = rl.Vector2{WIDTH + 6 + 32, 40},
 			texture = rl.LoadTexture("assets/textures/sword.png"),
 			rotation = 0.0,
 			scale = 1.4,
-			state = .EQUIPPED,
+			state = .FREE,
 		},
 	}
 
@@ -226,11 +226,11 @@ main :: proc() {
 	mirror.world_pos = rl.Vector3{
 		mirror_position_min.x + 0.5, 
 		TILE_SIZE / 3.0, 
-		mirror_position_min.z + 0.5
+		mirror_position_min.z + 0.5,
 	}
 	mirror.bounding_box = rl.BoundingBox{
 		mirror_position_min, 
-		mirror_position_min + rl.Vector3{0.5, 1, 0.5}
+		mirror_position_min + rl.Vector3{0.5, 1, 0.5},
 	}
 
 	sword := Item_Game{
@@ -242,11 +242,11 @@ main :: proc() {
 	sword.world_pos = rl.Vector3{
 		sword_position_min.x + 0.5, 
 		TILE_SIZE / 3.0, 
-		sword_position_min.z + 0.5
+		sword_position_min.z + 0.5,
 	}
 	sword.bounding_box = rl.BoundingBox{
 		sword_position_min, 
-		sword_position_min + rl.Vector3{1, 1, 1}
+		sword_position_min + rl.Vector3{1, 1, 1},
 	}
 	append(&game.items, mirror)
 	append(&game.items, sword)

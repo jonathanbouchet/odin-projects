@@ -1,6 +1,5 @@
 package main
 
-import "core:c"
 import "core:fmt"
 import "core:strings"
 import "core:math"
@@ -186,16 +185,33 @@ update_collision :: proc(game: ^Game) {
         player_pos_world := rl.Vector3{
             player_pos_min.x + 0.5, 
             TILE_SIZE / 3.0, 
-            player_pos_min.z + 0.5
+            player_pos_min.z + 0.5,
         }
         player_bb := rl.BoundingBox{
-            player_pos_min, 
-            player_pos_min + rl.Vector3{0.5, 1, 0.5}
+            player_pos_world, 
+            player_pos_world + rl.Vector3{0.25, 1, 0.25},
         }
+        // player_bb := rl.BoundingBox{
+        //     player_pos_min, 
+        //     player_pos_min + rl.Vector3{0.5, 1, 0.5},
+        // }
         if rl.CheckCollisionBoxes(item_bb, player_bb) {
             fmt.printfln("collision between player bb %v and %v bb %v", player_bb, item.name, item.bounding_box)
             game.player.is_colliding = true
             game.player.collider_name = item.name
+            if item.name == "mirror" {
+                game.ui.mirror.state = .EQUIPPED
+                ordered_remove(&game.items, 0)
+            } else if item.name == "sword" {
+                game.ui.sword.state = .EQUIPPED
+                if len(game.items) > 1 {
+                    ordered_remove(&game.items, 1)
+                } else {
+                    ordered_remove(&game.items, 0)
+                }
+            } else {
+                fmt.printfln("unknowm item, something wrong")
+            }
         }
     }
 }
