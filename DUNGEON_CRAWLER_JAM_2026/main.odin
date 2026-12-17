@@ -44,10 +44,12 @@ draw_debug :: proc(game: Game, enemy: Enemy) {
     defer delete(player_pos_str)
 	enemy_target_idx_str := strings.clone_to_cstring(fmt.tprintf("enemy state: %v", enemy.state))
 	defer delete(enemy_target_idx_str)
-    // rl.DrawFPS(0, 0)
+	player_colliding_str := strings.clone_to_cstring(fmt.tprintf("is colliding: %v with %v", game.player.is_colliding, game.player.collider_name))
+	defer delete(player_colliding_str)
 	rl.DrawText(fps_str, 0, 0, 10, CROSSHAIR)
 	rl.DrawText(player_pos_str, 0, 10, 10, CROSSHAIR)
 	rl.DrawText(enemy_target_idx_str, 0, 20, 10, CROSSHAIR)
+	rl.DrawText(player_colliding_str, 0, 30, 10, CROSSHAIR)
     rl.DrawLineV(rl.Vector2{0, HEIGHT_FULL/2}, {WIDTH, HEIGHT_FULL/2}, CROSSHAIR)
     rl.DrawLineV(rl.Vector2{WIDTH/2, 0}, {WIDTH/2, HEIGHT}, CROSSHAIR)
 }
@@ -228,7 +230,7 @@ main :: proc() {
 	}
 	mirror.bounding_box = rl.BoundingBox{
 		mirror_position_min, 
-		mirror_position_min + rl.Vector3{1, 1, 1}
+		mirror_position_min + rl.Vector3{0.5, 1, 0.5}
 	}
 
 	sword := Item_Game{
@@ -301,6 +303,8 @@ main :: proc() {
 		// update game input
 		update_game(&game)
 		// update_enemy(&enemy, game)
+
+		update_collision(&game)
 
 		// render game window
         rl.BeginTextureMode(game.view)

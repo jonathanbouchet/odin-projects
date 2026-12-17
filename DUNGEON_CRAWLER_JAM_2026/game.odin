@@ -20,7 +20,7 @@ Item_Game :: struct {
     grid_pos: [2]i32,
     world_pos: rl.Vector3,
     name: string,
-    bounding_box: rl.BoundingBox
+    bounding_box: rl.BoundingBox,
 }
 
 Dungeon_Data :: [MAP_W][MAP_H]i32
@@ -39,6 +39,8 @@ Player :: struct {
 	next_tile: i32,
 	hp: i32,
 	mp: i32,
+    is_colliding: bool,
+    collider_name: string,
 }
 
 Game :: struct {
@@ -173,6 +175,29 @@ update_game :: proc(game: ^Game) {
     }
     game.camera.position = game.player.visual_pos
     game.camera.target = game.player.visual_pos + look_dir
+}
+
+update_collision :: proc(game: ^Game) {
+    game.player.is_colliding = false
+    game.player.collider_name = ""
+    for item in game.items {
+        item_bb:= item.bounding_box
+        player_pos_min := grid_to_world_offset(game.player.grid_pos, 0)
+        player_pos_world := rl.Vector3{
+            player_pos_min.x + 0.5, 
+            TILE_SIZE / 3.0, 
+            player_pos_min.z + 0.5
+        }
+        player_bb := rl.BoundingBox{
+            player_pos_min, 
+            player_pos_min + rl.Vector3{0.5, 1, 0.5}
+        }
+        if rl.CheckCollisionBoxes(item_bb, player_bb) {
+            fmt.printfln("collision between player bb %v and %v bb %v", player_bb, item.name, item.bounding_box)
+            game.player.is_colliding = true
+            game.player.collider_name = item.name
+        }
+    }
 }
 
 draw_level :: proc(game: Game) {
