@@ -10,8 +10,8 @@ import rl "vendor:raylib"
 
 TILE_SIZE :: 1.0
 TILE_WIDTH :: 32
-MAP_W :: 12
-MAP_H :: 12
+MAP_W :: 15
+MAP_H :: 15
 MOVE_SPEED :: 8.0 // Interpolation speed for movement
 TURN_SPEED :: 8.0 // Interpolation speed for rotation
 BACKGROUND :: rl.Color{8, 24, 32, 255}
@@ -25,7 +25,7 @@ WIDTH_UI :: 80
 WIDTH_FULL :: 400
 HEIGHT_FULL:: 240
 UI_MAP_X_OFFSET :: 10
-UI_MAP_Y :: 170
+UI_MAP_Y :: 160
 UI_TEXT_X_OFFSET :: 5
 UI_TEXT_Y_HP :: 10
 UI_TEXT_Y_MP :: 30
@@ -105,7 +105,7 @@ main :: proc() {
 	rl.SetTargetFPS(60)
 
 	map_data: Map_Data
-    data, success := os.read_entire_file("maps_12x12.json", context.temp_allocator)
+    data, success := os.read_entire_file("maps_20x20.json", context.temp_allocator)
 
     if success != nil {
 		fmt.println("Failed to read file.")
@@ -149,37 +149,40 @@ main :: proc() {
 			},
 		},
 		player_icon = Player_Icon {
-			position = rl.Vector2{WIDTH - 8, 70},
-			textures = [2]rl.Texture2D{
+			position = rl.Vector2{WIDTH - 8, 50},
+			textures = [5]rl.Texture2D{
 				rl.LoadTexture("assets/textures/egg-1.png"),
 				rl.LoadTexture("assets/textures/egg-2.png"),
+				rl.LoadTexture("assets/textures/egg-3.png"),
+				rl.LoadTexture("assets/textures/egg-4.png"),
+				rl.LoadTexture("assets/textures/egg-5.png"),
 			},
 			rotation = 0.0,
 			scale = 3.0,
 		},
 		items_frame = [2]Frame_Item{
 			Frame_Item{
-				position = rl.Vector2{WIDTH + 5 , 50},
+				position = rl.Vector2{WIDTH + 5 , 20},
 				texture = rl.LoadTexture("assets/textures/item_frame.png"),
 				rotation = 0.0,
 				scale = 1.0,
 			},
 			Frame_Item{
-				position = rl.Vector2{WIDTH + 10 + 32, 50},
+				position = rl.Vector2{WIDTH + 10 + 32, 20},
 				texture = rl.LoadTexture("assets/textures/item_frame.png"),
 				rotation = 0.0,
 				scale = 1.0,
 			},
 		},
 		mirror = Item {
-			position = rl.Vector2{WIDTH + 3, 40},
+			position = rl.Vector2{WIDTH + 3, 10},
 			texture = rl.LoadTexture("assets/textures/mirror.png"),
 			rotation = 0.0,
 			scale = 1.2,
 			state = .FREE,
 		},
 		sword = Item {
-			position = rl.Vector2{WIDTH + 6 + 32, 40},
+			position = rl.Vector2{WIDTH + 6 + 32, 10},
 			texture = rl.LoadTexture("assets/textures/sword.png"),
 			rotation = 0.0,
 			scale = 1.4,
@@ -235,7 +238,7 @@ main :: proc() {
 
 	sword := Item_Game{
 		id = 1,
-		grid_pos = {9, 9},
+		grid_pos = {9, 13},
 		name = "sword",
 	}
 	sword_position_min: rl.Vector3 = grid_to_world_offset(sword.grid_pos, 0)
@@ -270,9 +273,9 @@ main :: proc() {
 	waypoints_data: [dynamic][2]i32
 	defer delete(waypoints_data)
 	append(&waypoints_data, [2]i32{2, 2})
-	append(&waypoints_data, [2]i32{9, 2})
-	append(&waypoints_data, [2]i32{9, 9})
-	append(&waypoints_data, [2]i32{2, 9})
+	append(&waypoints_data, [2]i32{12, 2})
+	append(&waypoints_data, [2]i32{12, 12})
+	append(&waypoints_data, [2]i32{2, 12})
 
 	// astar test with 1 way point
     test_idx :i32 = 2
@@ -303,7 +306,6 @@ main :: proc() {
 		// update game input
 		update_game(&game)
 		// update_enemy(&enemy, game)
-
 		update_collision(&game)
 
 		// render game window
