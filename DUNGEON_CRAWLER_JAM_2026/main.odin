@@ -19,12 +19,6 @@ BACKGROUND_UI :: rl.Color{8, 24, 32, 255}
 OUTLINE_UI :: rl.Color{224, 248, 208, 255}
 CROSSHAIR :: rl.Color{57, 255, 20, 255}
 
-// WIDTH :: 300
-// HEIGHT :: 240
-// WIDTH_UI :: 100
-// WIDTH_FULL :: 400
-// HEIGHT_FULL:: 240
-
 WIDTH :: 320
 HEIGHT :: 240
 WIDTH_UI :: 80
@@ -173,7 +167,7 @@ main :: proc() {
 				texture = rl.LoadTexture("assets/textures/item_frame.png"),
 				rotation = 0.0,
 				scale = 1.0,
-			}
+			},
 		},
 		mirror = Item {
 			position = rl.Vector2{WIDTH + 3, 40},
@@ -188,7 +182,7 @@ main :: proc() {
 			rotation = 0.0,
 			scale = 1.4,
 			state = .EQUIPPED,
-		}
+		},
 	}
 
 	game:= Game{
@@ -217,6 +211,45 @@ main :: proc() {
 	game.models["ceiling"] = load_and_make_model("assets/textures/ceiling.png", rl.Vector3{TILE_SIZE, 0.01, TILE_SIZE})
 	game.models["door"] = load_and_make_model("assets/textures/wall_v2_32x32-2.png", rl.Vector3{TILE_SIZE, TILE_SIZE, TILE_SIZE})
 	game.models["enemy"] = load_and_make_model("assets/textures/medusa.png", rl.Vector3{TILE_SIZE, TILE_SIZE, 0.001})
+	game.models["mirror"] = load_and_make_model("assets/textures/mirror.png", rl.Vector3{TILE_SIZE, TILE_SIZE, 0.001})
+	game.models["sword"] = load_and_make_model("assets/textures/sword.png", rl.Vector3{TILE_SIZE, TILE_SIZE, 0.001})
+
+	// add game items
+	mirror := Item_Game{
+		id = 0,
+		grid_pos = {4, 4},
+		name = "mirror",
+	}
+	mirror_position_min: rl.Vector3 = grid_to_world_offset(mirror.grid_pos, 0)
+	mirror.world_pos = rl.Vector3{
+		mirror_position_min.x + 0.5, 
+		TILE_SIZE / 3.0, 
+		mirror_position_min.z + 0.5
+	}
+	mirror.bounding_box = rl.BoundingBox{
+		mirror_position_min, 
+		mirror_position_min + rl.Vector3{1, 1, 1}
+	}
+
+	sword := Item_Game{
+		id = 1,
+		grid_pos = {9, 9},
+		name = "sword",
+	}
+	sword_position_min: rl.Vector3 = grid_to_world_offset(sword.grid_pos, 0)
+	sword.world_pos = rl.Vector3{
+		sword_position_min.x + 0.5, 
+		TILE_SIZE / 3.0, 
+		sword_position_min.z + 0.5
+	}
+	sword.bounding_box = rl.BoundingBox{
+		sword_position_min, 
+		sword_position_min + rl.Vector3{1, 1, 1}
+	}
+	append(&game.items, mirror)
+	append(&game.items, sword)
+
+	defer delete(game.items)
 
 	add_shader_to_model(&game)
 	set_lighting(&game)
@@ -227,7 +260,7 @@ main :: proc() {
 		grid_pos = {2, 3},
 		state = .PATROL,
 		patrol_speed = 2.0,
-		chase_speed = 4.0,
+		chase_speed = 5.0,
 		detection_area = 96, // 3 tiles
 	}
 	enemy_grid_to_world(&enemy)
@@ -267,7 +300,7 @@ main :: proc() {
 
 		// update game input
 		update_game(&game)
-		update_enemy(&enemy, game)
+		// update_enemy(&enemy, game)
 
 		// render game window
         rl.BeginTextureMode(game.view)
@@ -275,6 +308,7 @@ main :: proc() {
 		rl.BeginMode3D(game.camera)
 		draw_level(game)
 		draw_enemy_world(enemy, game)
+		draw_items(game)
 		rl.EndMode3D()
 		rl.EndTextureMode()
 

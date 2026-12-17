@@ -153,7 +153,7 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, path: [dyn
         game.ui.player_icon.position,
         game.ui.player_icon.rotation,
         game.ui.player_icon.scale,
-        rl.RAYWHITE
+        rl.RAYWHITE,
     )
 
     // draw item frame
@@ -163,7 +163,7 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, path: [dyn
             item_frame.position, 
             item_frame.rotation, 
             item_frame.scale, 
-            rl.RAYWHITE
+            rl.RAYWHITE,
         )
     }
 
@@ -174,7 +174,7 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, path: [dyn
             game.ui.mirror.position, 
             game.ui.mirror.rotation, 
             game.ui.mirror.scale, 
-            rl.RAYWHITE
+            rl.RAYWHITE,
         )
     }
 
@@ -184,7 +184,7 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, path: [dyn
             game.ui.sword.position, 
             game.ui.sword.rotation, 
             game.ui.sword.scale, 
-            rl.RAYWHITE
+            rl.RAYWHITE,
         )
     }
 

@@ -26,7 +26,7 @@ set_lighting :: proc(game: ^Game){
 }
 
 add_shader_to_model :: proc(game: ^Game) {
-    model_names := [5]string{"wall", "floor", "ceiling", "door", "enemy"}
+    model_names := [7]string{"wall", "floor", "ceiling", "door", "enemy", "mirror", "sword"}
     for model_name in model_names{
         fmt.printfln("model name: %v", model_name)
         for i in 0..<int(game.models[model_name].materialCount){

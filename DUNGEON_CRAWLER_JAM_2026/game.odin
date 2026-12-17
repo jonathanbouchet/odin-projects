@@ -1,5 +1,6 @@
 package main
 
+import "core:c"
 import "core:fmt"
 import "core:strings"
 import "core:math"
@@ -12,6 +13,14 @@ DIR_VECTORS := [4][2]i32 {
 	{1, 0}, // East
 	{0, 1}, // South
 	{-1, 0}, // West
+}
+
+Item_Game :: struct {
+    id: i32,
+    grid_pos: [2]i32,
+    world_pos: rl.Vector3,
+    name: string,
+    bounding_box: rl.BoundingBox
 }
 
 Dungeon_Data :: [MAP_W][MAP_H]i32
@@ -45,6 +54,7 @@ Game :: struct {
     shader: rl.Shader,
     camera: rl.Camera3D,
     lighting: Lighting,
+    items: [dynamic]Item_Game,
 }
 
 load_and_make_model :: proc(path: string, dim: rl.Vector3) -> rl.Model {
@@ -71,6 +81,10 @@ get_tile_id :: proc(game: Game, x, z: i32) -> i32 {
 }
 
 grid_to_world :: proc(grid_pos: [2]i32, y: f32) -> rl.Vector3 {
+	return {(f32(grid_pos.x) + 0.5) * TILE_SIZE, y, (f32(grid_pos.y) + 0.5) * TILE_SIZE}
+}
+
+grid_to_world_offset :: proc(grid_pos: [2]i32, y: f32) -> rl.Vector3 {
 	return {f32(grid_pos.x) * TILE_SIZE, y, f32(grid_pos.y) * TILE_SIZE}
 }
 
@@ -183,6 +197,14 @@ draw_level :: proc(game: Game) {
     }
 }
 
+draw_items :: proc(game: Game) {
+    for item in game.items {
+        rl.DrawModelEx(game.models[item.name], item.world_pos, rl.Vector3{0, 1, 0}, 0.0, 0.75, rl.RAYWHITE)
+        center := (item.bounding_box.max + item.bounding_box.min) / 2
+        rl.DrawCubeWiresV(center, rl.Vector3{1.0, 1.0, 1.0}, rl.PINK)
+    }
+}
+
 defer_delete :: proc(game: Game) {
     // cleanup when the game closes
     defer delete(game.models)
@@ -192,6 +214,8 @@ defer_delete :: proc(game: Game) {
 	defer rl.UnloadModel(game.models["ceiling"])
     defer rl.UnloadModel(game.models["door"])
     defer rl.UnloadModel(game.models["enemy"])
+    defer rl.UnloadModel(game.models["mirror"])
+    defer rl.UnloadModel(game.models["sword"])
     for icon in game.ui.minimap.textures {
         defer rl.UnloadTexture(icon)
     }
@@ -201,5 +225,7 @@ defer_delete :: proc(game: Game) {
 	defer rl.UnloadTexture(game.models["ceiling"].materials[0].maps[rl.MaterialMapIndex.ALBEDO].texture)
     defer rl.UnloadTexture(game.models["door"].materials[0].maps[rl.MaterialMapIndex.ALBEDO].texture)
     defer rl.UnloadTexture(game.models["enemy"].materials[0].maps[rl.MaterialMapIndex.ALBEDO].texture)
+    defer rl.UnloadTexture(game.models["sword"].materials[0].maps[rl.MaterialMapIndex.ALBEDO].texture)
+    defer rl.UnloadTexture(game.models["mirror"].materials[0].maps[rl.MaterialMapIndex.ALBEDO].texture)
 	defer rl.UnloadFont(game.ui.font)
 }
