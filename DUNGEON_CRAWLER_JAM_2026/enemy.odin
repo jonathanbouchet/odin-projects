@@ -81,12 +81,22 @@ find_path :: proc(target: [2]i32, current: [2]i32) -> [dynamic][2]i32{
     return tmp
 }
 
-move_enemy :: proc(enemy: ^Enemy, game: Game){
+move_enemy :: proc(enemy: ^Enemy, game: ^Game){
     dt := rl.GetFrameTime()
     target: [2]i32
 
     if enemy.state == .CHASE {
         target = [2]i32{i32(game.player.grid_pos[0]), i32(game.player.grid_pos[1])} 
+        current := rl.Vector2{(f32(target[0]) + 0.5)*TILE_WIDTH, (f32(target[1]) + 0.5)*TILE_WIDTH}
+        enemy_pos := rl.Vector2{f32(enemy.position[0])*TILE_WIDTH, f32(enemy.position[2])*TILE_WIDTH} //3D
+        dist_squared := rl.Vector2Distance(current, enemy_pos)
+        if dist_squared < 32 {
+            game.player.hp -= 0.5
+            // chekcing if game has ending
+            if game.player.hp < 0 {
+                game.state = .END
+            }
+        }
     } else {
         target = enemy.path[enemy.waypoint_id^]
     }
@@ -108,7 +118,7 @@ move_enemy :: proc(enemy: ^Enemy, game: Game){
     enemy.grid_pos = [2]i32{i32(math.floor(enemy.position[0])), i32(math.floor(enemy.position[2]))}
 }
 
-search_player :: proc(enemy: ^Enemy, game: Game) {
+search_player :: proc(enemy: ^Enemy, game: ^Game) {
     player_pos := rl.Vector2{(f32(game.player.grid_pos[0]) + 0.5)*TILE_WIDTH, (f32(game.player.grid_pos[1]) + 0.5)*TILE_WIDTH} 
     enemy_pos := rl.Vector2{f32(enemy.position[0])*TILE_WIDTH, f32(enemy.position[2])*TILE_WIDTH}
     dist_squared := rl.Vector2Distance(player_pos, enemy_pos)
@@ -121,7 +131,7 @@ search_player :: proc(enemy: ^Enemy, game: Game) {
      }
 }
 
-update_enemy :: proc(enemy: ^Enemy, game: Game) {
+update_enemy :: proc(enemy: ^Enemy, game: ^Game) {
     // search for player first
     search_player(enemy, game)
     current: rl.Vector2

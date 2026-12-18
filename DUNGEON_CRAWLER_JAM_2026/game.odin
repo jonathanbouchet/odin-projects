@@ -14,6 +14,12 @@ DIR_VECTORS := [4][2]i32 {
 	{-1, 0}, // West
 }
 
+Game_State :: enum {
+    INIT,
+    RUN,
+    END
+}
+
 Item_Game :: struct {
     id: i32,
     grid_pos: [2]i32,
@@ -36,8 +42,8 @@ Player :: struct {
 	target_yaw:  f32,
 	eye_height:  f32,
 	next_tile: i32,
-	hp: i32,
-	mp: i32,
+	hp: f32,
+	mp: f32,
     is_colliding: bool,
     collider_name: string,
 }
@@ -56,6 +62,7 @@ Game :: struct {
     camera: rl.Camera3D,
     lighting: Lighting,
     items: [dynamic]Item_Game,
+    state: Game_State,
 }
 
 load_and_make_model :: proc(path: string, dim: rl.Vector3) -> rl.Model {

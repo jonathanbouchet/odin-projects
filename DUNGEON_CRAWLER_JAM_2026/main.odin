@@ -25,7 +25,7 @@ WIDTH_UI :: 80
 WIDTH_FULL :: 400
 HEIGHT_FULL:: 240
 UI_MAP_X_OFFSET :: 10
-UI_MAP_Y :: 160
+UI_MAP_Y :: 170
 UI_TEXT_X_OFFSET :: 5
 UI_TEXT_Y_HP :: 10
 UI_TEXT_Y_MP :: 30
@@ -149,7 +149,7 @@ main :: proc() {
 			},
 		},
 		player_icon = Player_Icon {
-			position = rl.Vector2{WIDTH - 8, 50},
+			position = rl.Vector2{WIDTH - 8, 70},
 			textures = [5]rl.Texture2D{
 				rl.LoadTexture("assets/textures/egg-1.png"),
 				rl.LoadTexture("assets/textures/egg-2.png"),
@@ -162,27 +162,27 @@ main :: proc() {
 		},
 		items_frame = [2]Frame_Item{
 			Frame_Item{
-				position = rl.Vector2{WIDTH + 5 , 20},
+				position = rl.Vector2{WIDTH + 5 , 50},
 				texture = rl.LoadTexture("assets/textures/item_frame.png"),
 				rotation = 0.0,
 				scale = 1.0,
 			},
 			Frame_Item{
-				position = rl.Vector2{WIDTH + 10 + 32, 20},
+				position = rl.Vector2{WIDTH + 10 + 32, 50},
 				texture = rl.LoadTexture("assets/textures/item_frame.png"),
 				rotation = 0.0,
 				scale = 1.0,
 			},
 		},
 		mirror = Item {
-			position = rl.Vector2{WIDTH + 3, 10},
+			position = rl.Vector2{WIDTH + 3, 40},
 			texture = rl.LoadTexture("assets/textures/mirror.png"),
 			rotation = 0.0,
 			scale = 1.2,
 			state = .FREE,
 		},
 		sword = Item {
-			position = rl.Vector2{WIDTH + 6 + 32, 10},
+			position = rl.Vector2{WIDTH + 6 + 32, 40},
 			texture = rl.LoadTexture("assets/textures/sword.png"),
 			rotation = 0.0,
 			scale = 1.4,
@@ -198,6 +198,7 @@ main :: proc() {
 		player = p,
 		shader = rl.LoadShader("assets/shaders/basic.vs", "assets/shaders/basic.fs"),
 		ui = ui_main,
+		state = .INIT
 	}
 	
 	game.current_map_id = 0
@@ -301,31 +302,54 @@ main :: proc() {
 	enemy.path = waypoints_data
 	enemy.waypoint_id = &waypoint_id
 
+	start_button := Button{
+        position = [2]f32{160.0, 150.0}, 
+        text = "ENTER",
+        font_size = 20.0,
+        spacing = 2.0,
+        text_color = rl.Color{224, 248, 208, 255},
+        text_color_hover = rl.Color{52, 104, 86, 255},
+        state = .ACTIVE,
+    }
+	game.ui.start_button = start_button
+	fmt.printfln("start button: %v", game.ui.start_button)
+
 	for !rl.WindowShouldClose() {
 
-		// update game input
-		update_game(&game)
-		// update_enemy(&enemy, game)
-		update_collision(&game)
+		update_button(&game.ui.start_button)
 
-		// render game window
-        rl.BeginTextureMode(game.view)
-		rl.ClearBackground(BACKGROUND)
-		rl.BeginMode3D(game.camera)
-		draw_level(game)
-		draw_enemy_world(enemy, game)
-		draw_items(game)
-		rl.EndMode3D()
-		rl.EndTextureMode()
+		if game.state == .INIT{
+			draw_init(game)
+			if game.ui.start_button.state == .PRESSED{
+				game.state = .RUN
+			}
+		} else if game.state == .END {
+			draw_end(game)
+		} else {
+			// update game input
+			update_game(&game)
+			update_enemy(&enemy, &game)
+			update_collision(&game)
 
-		// render UI
-		rl.BeginDrawing()
-        rl.ClearBackground(BACKGROUND_UI)
-		draw_ui(game, waypoints_data, enemy, tmp_path)
-		if game.debug {
-			draw_debug(game, enemy)
+			// render game window
+			rl.BeginTextureMode(game.view)
+			rl.ClearBackground(BACKGROUND)
+			rl.BeginMode3D(game.camera)
+			draw_level(game)
+			draw_enemy_world(enemy, game)
+			draw_items(game)
+			rl.EndMode3D()
+			rl.EndTextureMode()
+
+			// render UI
+			rl.BeginDrawing()
+			rl.ClearBackground(BACKGROUND_UI)
+			draw_ui(game, waypoints_data, enemy, tmp_path)
+			if game.debug {
+				draw_debug(game, enemy)
+			}
+			rl.EndDrawing()
 		}
-		rl.EndDrawing()
 	}
 	defer_delete(game)
 }

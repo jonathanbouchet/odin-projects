@@ -9,6 +9,19 @@ BUTTON_STATE :: enum{
 	PRESSED,
 }
 
+Button :: struct {
+    position: [2]f32,
+    size: [2]i32,
+    font_size: f32,
+    spacing: f32,
+    state_changed: bool,
+	state: BUTTON_STATE,
+    text: cstring,
+    text_color: rl.Color, 
+    text_color_hover: rl.Color,
+    current_color: rl.Color,
+}
+
 ITEM_STATE :: enum {
     EQUIPPED,
     FREE,
@@ -42,21 +55,13 @@ Item :: struct {
 Ui_Main :: struct {
     ui_container: rl.Rectangle,
     font: rl.Font,
-    buttons: [dynamic]Button,
+    start_button: Button,
+    restart_button: Button,
     minimap: MiniMap,
     player_icon: Player_Icon,
     items_frame: [2]Frame_Item,
     mirror: Item,
     sword: Item,
-}
-
-Button :: struct {
-    position: rl.Vector2,
-    textures: [2]rl.Texture2D,
-    rotation: f32,
-    scale: f32,
-    state_changed: bool,
-	state: BUTTON_STATE,
 }
 
 MiniMap :: struct {
@@ -68,30 +73,37 @@ button_rect :: proc(b: Button) -> rl.Rectangle {
     - return the Rectangle associated to that button
     - used for check if mouse has clicked the button
     */
-    return rl.Rectangle{b.position.x, b.position.y, f32(b.textures[0].width), f32(b.textures[0].height)}
+    size := rl.MeasureText(b.text, i32(b.font_size))
+    return rl.Rectangle{f32(b.position[0]), f32(b.position[1]), f32(size), f32(b.font_size)}
 }
 
 update_button :: proc(b: ^Button) {
     // update mouse state if clicked
-    if rl.CheckCollisionPointRec(rl.GetMousePosition(), button_rect(b^)) && rl.IsMouseButtonPressed(.LEFT) {
-        b.state_changed = !b.state_changed
-		if b.state == .ACTIVE{
-			b.state = .PRESSED
-		} else {
-			b.state = .ACTIVE
-		}
-        fmt.printfln("current state: %v", b.state_changed)
+    b.current_color = b.text_color
+    if rl.CheckCollisionPointRec(rl.GetMousePosition(), button_rect(b^)){
+        b.current_color = b.text_color_hover
+        if rl.IsMouseButtonPressed(.LEFT) {
+            b.state_changed = !b.state_changed
+            if b.state == .ACTIVE{
+                b.state = .PRESSED
+            } else {
+                b.state = .ACTIVE
+            }
+            // fmt.printfln("current state: %v", b.state_changed)
+        }
     }
 }
 
-draw_button :: proc(b: Button) {
-    current_texture: rl.Texture
-    if b.state_changed {
-        current_texture = b.textures[1]
-    } else {
-        current_texture = b.textures[0]
-    }
-    rl.DrawTextureEx(current_texture, b.position, b.rotation, b.scale, rl.RAYWHITE)
+draw_button :: proc(game: Game) {
+    b := game.ui.start_button
+    rl.DrawTextEx(
+        game.ui.font, 
+        b.text, 
+        rl.Vector2{b.position[0], b.position[1]}, 
+        b.font_size, 
+        b.spacing,
+        b.current_color,
+    )
 }
 
 draw_minimap :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, tmp_path: [dynamic][2]i32) {
@@ -144,7 +156,7 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, path: [dyn
     )
     rl.DrawRectangleLinesEx(game.ui.ui_container, 4, OUTLINE_UI)
 
-    player_hp_str := strings.clone_to_cstring(fmt.tprintf("HP\t%v", game.player.hp))
+    player_hp_str := strings.clone_to_cstring(fmt.tprintf("HP\t%v", i32(game.player.hp)))
     player_mp_str := strings.clone_to_cstring(fmt.tprintf("MP\t%v", game.player.mp))
     defer delete(player_hp_str)
     defer delete(player_mp_str)
@@ -152,12 +164,25 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, path: [dyn
     player_mp_str_pos := rl.Vector2{WIDTH + UI_TEXT_X_OFFSET, UI_TEXT_Y_MP}
     font_size: f32 = 20
     spacing: f32 = 1
-    // rl.DrawTextEx(game.ui.font, player_hp_str, player_hp_str_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
+    rl.DrawTextEx(game.ui.font, player_hp_str, player_hp_str_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
     // rl.DrawTextEx(game.ui.font, player_mp_str, player_mp_str_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
 
     // draw player icon
+    player_current_texture: rl.Texture
+    switch game.player.hp {
+        case 0..<24: 
+            player_current_texture = game.ui.player_icon.textures[3]
+        case 25..=49:
+            player_current_texture = game.ui.player_icon.textures[2]
+        case 50..=74:
+            player_current_texture = game.ui.player_icon.textures[1]
+        case 75..=200:
+            player_current_texture = game.ui.player_icon.textures[0]
+        case:
+            player_current_texture = game.ui.player_icon.textures[4]
+        }
     rl.DrawTextureEx(
-        game.ui.player_icon.textures[0] if enemy.state == .PATROL else game.ui.player_icon.textures[1], 
+        player_current_texture, 
         game.ui.player_icon.position,
         game.ui.player_icon.rotation,
         game.ui.player_icon.scale,
@@ -198,4 +223,33 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, path: [dyn
 
     // minimap testing
     draw_minimap(game, waypoints, enemy, path)
+}
+
+draw_init :: proc(game: Game){
+      rl.BeginDrawing()
+    rl.ClearBackground(BACKGROUND)
+    game_title_str := strings.clone_to_cstring(fmt.tprint("thEGGeus in Minotaur's lair"))
+    game_title_pos := rl.Vector2{50, 100}
+    font_size: f32 = 20
+    spacing: f32 = 2
+    defer delete(game_title_str)
+    rl.DrawTextEx(game.ui.font, game_title_str, game_title_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
+    draw_button(game)
+    rl.EndDrawing()
+}
+
+draw_end :: proc(game: Game) {
+    rl.BeginDrawing()
+    rl.ClearBackground(BACKGROUND)
+    dead_str := strings.clone_to_cstring(fmt.tprintf("DEAD"))
+    defer delete(dead_str)
+    rl.DrawTextEx(
+        game.ui.font, 
+        dead_str, 
+        rl.Vector2{120, 100},
+        60, 
+        20, 
+        rl.Color{224, 248, 208, 255}
+    )
+    rl.EndDrawing()
 }
