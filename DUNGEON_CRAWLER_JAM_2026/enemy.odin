@@ -93,7 +93,7 @@ move_enemy :: proc(enemy: ^Enemy, game: ^Game){
         if dist_squared < 32 {
             game.player.hp -= 0.5
             // chekcing if game has ending
-            if game.player.hp < 0 {
+            if game.player.hp <= 0 {
                 game.state = .END
             }
         }
@@ -159,7 +159,7 @@ update_enemy :: proc(enemy: ^Enemy, game: ^Game) {
             // threshold is half a TILE size
             // fmt.printfln("moving to waypoint %v, distance: %v, current: %v, player: %v", enemy.waypoint_id^, dist_squared, current, enemy_pos)
             move_enemy(enemy, game)
-        } else {
+        } else if game.state == .RUN {
             // enemy has reached the current waypoint in the path, go to the next one
             // fmt.printfln("current waypoint id: %v, reached at distance: %v", enemy.waypoint_id^, dist_squared)
             if enemy.waypoint_id^ >= i32(len(enemy.path)) - 1 {

@@ -17,7 +17,7 @@ DIR_VECTORS := [4][2]i32 {
 Game_State :: enum {
     INIT,
     RUN,
-    END
+    END,
 }
 
 Item_Game :: struct {

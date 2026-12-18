@@ -198,7 +198,7 @@ main :: proc() {
 		player = p,
 		shader = rl.LoadShader("assets/shaders/basic.vs", "assets/shaders/basic.fs"),
 		ui = ui_main,
-		state = .INIT
+		state = .INIT,
 	}
 	
 	game.current_map_id = 0
@@ -312,11 +312,23 @@ main :: proc() {
         state = .ACTIVE,
     }
 	game.ui.start_button = start_button
-	fmt.printfln("start button: %v", game.ui.start_button)
+
+	restart_button := Button{
+        position = [2]f32{160.0, 150.0}, 
+        text = "RESTART",
+        font_size = 20.0,
+        spacing = 2.0,
+        text_color = rl.Color{224, 248, 208, 255},
+        text_color_hover = rl.Color{52, 104, 86, 255},
+        state = .ACTIVE,
+    }
+	game.ui.restart_button = restart_button
+	fmt.printfln("restart button: %v", game.ui.restart_button)
 
 	for !rl.WindowShouldClose() {
 
 		update_button(&game.ui.start_button)
+		update_button(&game.ui.restart_button)
 
 		if game.state == .INIT{
 			draw_init(game)
@@ -325,7 +337,22 @@ main :: proc() {
 			}
 		} else if game.state == .END {
 			draw_end(game)
-		} else {
+			if game.ui.restart_button.state == .PRESSED{
+				game.state = .RUN
+				// reset everything
+				game.player.hp = 100
+				game.player.grid_pos = {1, 1}
+				game.player.facing = 0
+				game.ui.mirror.state = .FREE
+				game.ui.sword.state = .FREE
+				enemy.grid_pos = {1, 10} // TO DO: randomize
+				enemy_grid_to_world(&enemy)
+				enemy.state = .PATROL
+				game.ui.start_button.state = .ACTIVE
+				game.ui.restart_button.state = .ACTIVE
+				// TO DO: replace items
+			}
+		} else if game.state == .RUN {
 			// update game input
 			update_game(&game)
 			update_enemy(&enemy, &game)

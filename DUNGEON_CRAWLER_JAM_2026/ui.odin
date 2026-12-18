@@ -94,8 +94,7 @@ update_button :: proc(b: ^Button) {
     }
 }
 
-draw_button :: proc(game: Game) {
-    b := game.ui.start_button
+draw_button :: proc(b: Button, game: Game) {
     rl.DrawTextEx(
         game.ui.font, 
         b.text, 
@@ -226,7 +225,7 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, path: [dyn
 }
 
 draw_init :: proc(game: Game){
-      rl.BeginDrawing()
+    rl.BeginDrawing()
     rl.ClearBackground(BACKGROUND)
     game_title_str := strings.clone_to_cstring(fmt.tprint("thEGGeus in Minotaur's lair"))
     game_title_pos := rl.Vector2{50, 100}
@@ -234,7 +233,7 @@ draw_init :: proc(game: Game){
     spacing: f32 = 2
     defer delete(game_title_str)
     rl.DrawTextEx(game.ui.font, game_title_str, game_title_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
-    draw_button(game)
+    draw_button(game.ui.start_button, game)
     rl.EndDrawing()
 }
 
@@ -246,10 +245,11 @@ draw_end :: proc(game: Game) {
     rl.DrawTextEx(
         game.ui.font, 
         dead_str, 
-        rl.Vector2{120, 100},
+        rl.Vector2{120, 50},
         60, 
         20, 
-        rl.Color{224, 248, 208, 255}
+        rl.Color{224, 248, 208, 255},
     )
+    draw_button(game.ui.restart_button, game)
     rl.EndDrawing()
 }
