@@ -127,7 +127,6 @@ main :: proc() {
 		facing     = 0, // facing north
 		eye_height = TILE_SIZE / 2,
 		hp = 100,
-		mp = 10,
 	}
 	p.visual_pos = grid_to_world(p.grid_pos, p.eye_height)
 	p.target_yaw = f32(p.facing) * (math.PI / 2.0)
@@ -199,7 +198,7 @@ main :: proc() {
 		shader = rl.LoadShader("assets/shaders/basic.vs", "assets/shaders/basic.fs"),
 		ui = ui_main,
 		state = .INIT,
-		boss_duration = 5.0,
+		boss_duration = 3.0,
 	}
 	
 	game.current_map_id = 0
@@ -270,26 +269,6 @@ main :: proc() {
 	append(&waypoints_data, [2]i32{12, 2})
 	append(&waypoints_data, [2]i32{12, 12})
 	append(&waypoints_data, [2]i32{2, 12})
-
-	// astar test with 1 way point
-    test_idx :i32 = 2
-    current := enemy.grid_pos
-    target := waypoints_data[test_idx]
-
-    tmp_path: [dynamic][2]i32 = find_path(target=target, current=current)
-	defer delete(tmp_path)
-
-	x, y: f32
-	// for p in tmp_path {
-	// 	x = (f32(p[0])) * TILE_WIDTH
-	// 	y = (f32(p[1])) * TILE_WIDTH
-	// 	fmt.printfln("path grid position: %v, screen position: %v, %v", p, x, y)
-	// }
-	for p in waypoints_data {
-		x = (f32(p[0])) * TILE_WIDTH
-		y = (f32(p[1])) * TILE_WIDTH
-		fmt.printfln("path grid position: %v, screen position: %v, %v", p, x, y)
-	}
 
 	waypoint_id: i32 = 1
 	enemy.path = waypoints_data
@@ -377,59 +356,14 @@ main :: proc() {
 					game.player.hp = 100
 					game.player.grid_pos = {1, 1}
 					restart(&game, &enemy)
-					// game.ui.mirror.state = .FREE
-					// game.ui.sword.state = .FREE
-					// {
-					// 	if len(game.items) == 0{
-					// 		append(&game.items, make_mirror())
-					// 		append(&game.items, make_sword())
-					// 	} else if len(game.items) == 1{
-					// 		if game.items[0].name =="mirror"{
-					// 			append(&game.items, make_sword())
-					// 		} else {
-					// 			append(&game.items, make_mirror())
-					// 		}
-					// 	}
-					// }
-					// enemy.grid_pos = {1, 10} // TO DO: randomize
-					// enemy_grid_to_world(&enemy)
-					// enemy.state = .PATROL
-					// game.ui.start_button.state = .ACTIVE
-					// game.ui.restart_button.state = .ACTIVE
-					// game.ui.show_hints.state = .ACTIVE
-					// game.ui.restart_from_hint_button.state = .ACTIVE
-					// game.ui.restart_button_win.state = .ACTIVE
 				}
 		} else if game.state == .HINT{
 			draw_hints(game)
 			if game.ui.restart_from_hint_button.state == .PRESSED {
 				game.state = .RUN
-				// reset everything
 				game.player.hp = 100
 				game.player.grid_pos = {1, 1}
 				restart(&game, &enemy)
-				// game.ui.mirror.state = .FREE
-				// game.ui.sword.state = .FREE
-				// {
-				// 	if len(game.items) == 0{
-				// 		append(&game.items, make_mirror())
-				// 		append(&game.items, make_sword())
-				// 	} else if len(game.items) == 1{
-				// 		if game.items[0].name =="mirror"{
-				// 			append(&game.items, make_sword())
-				// 		} else {
-				// 			append(&game.items, make_mirror())
-				// 		}
-				// 	}
-				// }
-				// enemy.grid_pos = {1, 10} // TO DO: randomize
-				// enemy_grid_to_world(&enemy)
-				// enemy.state = .PATROL
-				// game.ui.start_button.state = .ACTIVE
-				// game.ui.restart_button.state = .ACTIVE
-				// game.ui.show_hints.state = .ACTIVE
-				// game.ui.restart_from_hint_button.state = .ACTIVE
-                // game.ui.restart_button_win.state = .ACTIVE
 			}
 		} else if game.state == .INIT{
 			draw_init(game)
@@ -440,33 +374,9 @@ main :: proc() {
 			draw_end(game)
 			if game.ui.restart_button.state == .PRESSED{
 				game.state = .RUN
-				// reset everything
 				game.player.hp = 100
 				game.player.grid_pos = {1, 1}
 				restart(&game, &enemy)
-
-				// game.ui.mirror.state = .FREE
-				// game.ui.sword.state = .FREE
-				// {
-				// 	if len(game.items) == 0{
-				// 		append(&game.items, make_mirror())
-				// 		append(&game.items, make_sword())
-				// 	} else if len(game.items) == 1{
-				// 		if game.items[0].name =="mirror"{
-				// 			append(&game.items, make_sword())
-				// 		} else {
-				// 			append(&game.items, make_mirror())
-				// 		}
-				// 	}
-				// }
-				// enemy.grid_pos = {1, 10} // TO DO: randomize
-				// enemy_grid_to_world(&enemy)
-				// enemy.state = .PATROL
-				// game.ui.start_button.state = .ACTIVE
-				// game.ui.restart_button.state = .ACTIVE
-				// game.ui.show_hints.state = .ACTIVE
-				// game.ui.restart_from_hint_button.state = .ACTIVE
-                // game.ui.restart_button_win.state = .ACTIVE
 			} else if game.ui.show_hints.state == .PRESSED{
 				game.state = .HINT
 			}
@@ -489,7 +399,7 @@ main :: proc() {
 			// render UI
 			rl.BeginDrawing()
 			rl.ClearBackground(BACKGROUND_UI)
-			draw_ui(game, waypoints_data, enemy, tmp_path)
+			draw_ui(game, waypoints_data, enemy)
 			if game.debug {
 				draw_debug(game, enemy)
 			}

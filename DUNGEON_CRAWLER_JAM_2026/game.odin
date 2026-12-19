@@ -46,7 +46,6 @@ Player :: struct {
 	eye_height:  f32,
 	next_tile: i32,
 	hp: f32,
-	mp: f32,
     is_colliding: bool,
     collider_name: string,
 }

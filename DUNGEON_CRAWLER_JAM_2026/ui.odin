@@ -108,9 +108,7 @@ draw_button :: proc(b: Button, game: Game) {
     )
 }
 
-draw_minimap :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, tmp_path: [dynamic][2]i32) {
-    // player_pos_z := game.player.grid_pos[1]
-    // player_pos_x := game.player.grid_pos[0]
+draw_minimap :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy) {
 
     for z in 0 ..< len(game.current_map) {
         for x in 0 ..< len(game.current_map[0]) {
@@ -141,15 +139,9 @@ draw_minimap :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, tmp_p
     // draw enemy
     enemy_pos := rl.Vector2{f32(WIDTH + UI_MAP_X_OFFSET + enemy.grid_pos[0] * 4), f32(UI_MAP_Y + enemy.grid_pos[1] * 4)}
     rl.DrawTextureEx(game.ui.minimap.textures[5], enemy_pos, 0.0, 0.4, rl.RAYWHITE) 
-    
-    // draw path
-    // for p in tmp_path{
-    //     pos := rl.Vector2{f32(WIDTH + UI_MAP_X_OFFSET + p[0] * 2), f32(UI_MAP_Y + p[1] * 2)}
-    //     rl.DrawTextureEx(game.ui.minimap.textures[6], pos, 0.0, 0.25, rl.RAYWHITE) 
-    // }
 }
 
-draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, path: [dynamic][2]i32) {
+draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy) {
     rl.DrawTextureRec(
         game.view.texture,
         rl.Rectangle{0, 0, f32(WIDTH), -f32(HEIGHT)},
@@ -159,15 +151,11 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, path: [dyn
     rl.DrawRectangleLinesEx(game.ui.ui_container, 4, OUTLINE_UI)
 
     player_hp_str := strings.clone_to_cstring(fmt.tprintf("HP\t%v", i32(game.player.hp)))
-    player_mp_str := strings.clone_to_cstring(fmt.tprintf("MP\t%v", game.player.mp))
     defer delete(player_hp_str)
-    defer delete(player_mp_str)
     player_hp_str_pos := rl.Vector2{WIDTH + UI_TEXT_X_OFFSET, UI_TEXT_Y_HP}
-    // player_mp_str_pos := rl.Vector2{WIDTH + UI_TEXT_X_OFFSET, UI_TEXT_Y_MP}
     font_size: f32 = 20
     spacing: f32 = 1
     rl.DrawTextEx(game.ui.font, player_hp_str, player_hp_str_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
-    // rl.DrawTextEx(game.ui.font, player_mp_str, player_mp_str_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
 
     // draw player icon
     player_current_texture: rl.Texture
@@ -224,7 +212,7 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, path: [dyn
     }
 
     // minimap testing
-    draw_minimap(game, waypoints, enemy, path)
+    draw_minimap(game, waypoints, enemy)
 }
 
 draw_init :: proc(game: Game){
