@@ -199,6 +199,7 @@ main :: proc() {
 		shader = rl.LoadShader("assets/shaders/basic.vs", "assets/shaders/basic.fs"),
 		ui = ui_main,
 		state = .INIT,
+		boss_duration = 5.0,
 	}
 	
 	game.current_map_id = 0
@@ -259,7 +260,7 @@ main :: proc() {
 			rl.Rectangle{80, 50, 140, 60},
 			rl.Rectangle{80, 115, 140, 60},
 			rl.Rectangle{80, 180, 140, 60},
-		}
+		},
 	}
 	game.boss = boss
 
@@ -347,7 +348,7 @@ main :: proc() {
         text_color_hover = rl.Color{52, 104, 86, 255},
         state = .ACTIVE,
     }
-	game.ui.restart_button_win = restart_hint_button
+	game.ui.restart_button_win = restart_button_win
 
 	for !rl.WindowShouldClose() {
 
@@ -359,39 +360,76 @@ main :: proc() {
 		// update_fight(&game, &enemy)
 
 		if game.state == .BOSS {
-			update_fight(&game, &enemy)
-			draw_fight(game)
+			game.boss_duration -= rl.GetFrameTime()
+			if game.boss_duration  >= 0 {
+				update_fight(&game, &enemy)
+				draw_fight(game)
+			} else {
+				restart(&game, &enemy)
+				game.state = .RUN
+				game.boss_duration = 5.0 // initial value
+			}
 		} else if game.state == .WON {
 				draw_won(game)
+				if game.ui.restart_button_win.state == .PRESSED {
+					game.state = .RUN
+					// reset everything
+					game.player.hp = 100
+					game.player.grid_pos = {1, 1}
+					restart(&game, &enemy)
+					// game.ui.mirror.state = .FREE
+					// game.ui.sword.state = .FREE
+					// {
+					// 	if len(game.items) == 0{
+					// 		append(&game.items, make_mirror())
+					// 		append(&game.items, make_sword())
+					// 	} else if len(game.items) == 1{
+					// 		if game.items[0].name =="mirror"{
+					// 			append(&game.items, make_sword())
+					// 		} else {
+					// 			append(&game.items, make_mirror())
+					// 		}
+					// 	}
+					// }
+					// enemy.grid_pos = {1, 10} // TO DO: randomize
+					// enemy_grid_to_world(&enemy)
+					// enemy.state = .PATROL
+					// game.ui.start_button.state = .ACTIVE
+					// game.ui.restart_button.state = .ACTIVE
+					// game.ui.show_hints.state = .ACTIVE
+					// game.ui.restart_from_hint_button.state = .ACTIVE
+					// game.ui.restart_button_win.state = .ACTIVE
+				}
 		} else if game.state == .HINT{
 			draw_hints(game)
-			if game.ui.restart_from_hint_button.state == .PRESSED{
+			if game.ui.restart_from_hint_button.state == .PRESSED {
 				game.state = .RUN
 				// reset everything
 				game.player.hp = 100
 				game.player.grid_pos = {1, 1}
-				game.ui.mirror.state = .FREE
-				game.ui.sword.state = .FREE
-				{
-					if len(game.items) == 0{
-						append(&game.items, make_mirror())
-						append(&game.items, make_sword())
-					} else if len(game.items) == 1{
-						if game.items[0].name =="mirror"{
-							append(&game.items, make_sword())
-						} else {
-							append(&game.items, make_mirror())
-						}
-					}
-				}
-				enemy.grid_pos = {1, 10} // TO DO: randomize
-				enemy_grid_to_world(&enemy)
-				enemy.state = .PATROL
-				game.ui.start_button.state = .ACTIVE
-				game.ui.restart_button.state = .ACTIVE
-				game.ui.show_hints.state = .ACTIVE
-				game.ui.restart_from_hint_button.state = .ACTIVE
-                game.ui.restart_button_win.state = .ACTIVE
+				restart(&game, &enemy)
+				// game.ui.mirror.state = .FREE
+				// game.ui.sword.state = .FREE
+				// {
+				// 	if len(game.items) == 0{
+				// 		append(&game.items, make_mirror())
+				// 		append(&game.items, make_sword())
+				// 	} else if len(game.items) == 1{
+				// 		if game.items[0].name =="mirror"{
+				// 			append(&game.items, make_sword())
+				// 		} else {
+				// 			append(&game.items, make_mirror())
+				// 		}
+				// 	}
+				// }
+				// enemy.grid_pos = {1, 10} // TO DO: randomize
+				// enemy_grid_to_world(&enemy)
+				// enemy.state = .PATROL
+				// game.ui.start_button.state = .ACTIVE
+				// game.ui.restart_button.state = .ACTIVE
+				// game.ui.show_hints.state = .ACTIVE
+				// game.ui.restart_from_hint_button.state = .ACTIVE
+                // game.ui.restart_button_win.state = .ACTIVE
 			}
 		} else if game.state == .INIT{
 			draw_init(game)
@@ -405,30 +443,30 @@ main :: proc() {
 				// reset everything
 				game.player.hp = 100
 				game.player.grid_pos = {1, 1}
-				// game.player.facing = 0
-				game.ui.mirror.state = .FREE
-				game.ui.sword.state = .FREE
-				{
-					if len(game.items) == 0{
-						append(&game.items, make_mirror())
-						append(&game.items, make_sword())
-					} else if len(game.items) == 1{
-						if game.items[0].name =="mirror"{
-							append(&game.items, make_sword())
-						} else {
-							append(&game.items, make_mirror())
-						}
-					}
-				}
-				enemy.grid_pos = {1, 10} // TO DO: randomize
-				enemy_grid_to_world(&enemy)
-				enemy.state = .PATROL
-				game.ui.start_button.state = .ACTIVE
-				game.ui.restart_button.state = .ACTIVE
-				game.ui.show_hints.state = .ACTIVE
-				game.ui.restart_from_hint_button.state = .ACTIVE
-                game.ui.restart_button_win.state = .ACTIVE
-				// TO DO: replace items
+				restart(&game, &enemy)
+
+				// game.ui.mirror.state = .FREE
+				// game.ui.sword.state = .FREE
+				// {
+				// 	if len(game.items) == 0{
+				// 		append(&game.items, make_mirror())
+				// 		append(&game.items, make_sword())
+				// 	} else if len(game.items) == 1{
+				// 		if game.items[0].name =="mirror"{
+				// 			append(&game.items, make_sword())
+				// 		} else {
+				// 			append(&game.items, make_mirror())
+				// 		}
+				// 	}
+				// }
+				// enemy.grid_pos = {1, 10} // TO DO: randomize
+				// enemy_grid_to_world(&enemy)
+				// enemy.state = .PATROL
+				// game.ui.start_button.state = .ACTIVE
+				// game.ui.restart_button.state = .ACTIVE
+				// game.ui.show_hints.state = .ACTIVE
+				// game.ui.restart_from_hint_button.state = .ACTIVE
+                // game.ui.restart_button_win.state = .ACTIVE
 			} else if game.ui.show_hints.state == .PRESSED{
 				game.state = .HINT
 			}

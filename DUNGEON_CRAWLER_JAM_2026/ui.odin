@@ -109,8 +109,8 @@ draw_button :: proc(b: Button, game: Game) {
 }
 
 draw_minimap :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, tmp_path: [dynamic][2]i32) {
-    player_pos_z := game.player.grid_pos[1]
-    player_pos_x := game.player.grid_pos[0]
+    // player_pos_z := game.player.grid_pos[1]
+    // player_pos_x := game.player.grid_pos[0]
 
     for z in 0 ..< len(game.current_map) {
         for x in 0 ..< len(game.current_map[0]) {
@@ -163,7 +163,7 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, path: [dyn
     defer delete(player_hp_str)
     defer delete(player_mp_str)
     player_hp_str_pos := rl.Vector2{WIDTH + UI_TEXT_X_OFFSET, UI_TEXT_Y_HP}
-    player_mp_str_pos := rl.Vector2{WIDTH + UI_TEXT_X_OFFSET, UI_TEXT_Y_MP}
+    // player_mp_str_pos := rl.Vector2{WIDTH + UI_TEXT_X_OFFSET, UI_TEXT_Y_MP}
     font_size: f32 = 20
     spacing: f32 = 1
     rl.DrawTextEx(game.ui.font, player_hp_str, player_hp_str_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
@@ -172,16 +172,16 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, path: [dyn
     // draw player icon
     player_current_texture: rl.Texture
     switch game.player.hp {
-        case 0..<24: 
-            player_current_texture = game.ui.player_icon.textures[3]
-        case 25..=49:
-            player_current_texture = game.ui.player_icon.textures[2]
-        case 50..=74:
-            player_current_texture = game.ui.player_icon.textures[1]
-        case 75..=200:
-            player_current_texture = game.ui.player_icon.textures[0]
-        case:
-            player_current_texture = game.ui.player_icon.textures[4]
+    case 0..<24: 
+        player_current_texture = game.ui.player_icon.textures[3]
+    case 25..=49:
+        player_current_texture = game.ui.player_icon.textures[2]
+    case 50..=74:
+        player_current_texture = game.ui.player_icon.textures[1]
+    case 75..=200:
+        player_current_texture = game.ui.player_icon.textures[0]
+    case:
+        player_current_texture = game.ui.player_icon.textures[4]
         }
     rl.DrawTextureEx(
         player_current_texture, 
@@ -316,17 +316,17 @@ draw_fight :: proc(game: Game) {
     // draw boss life 
     boss_current_texture: rl.Texture
     switch game.boss.hp {
-        case 1..<24: 
-            boss_current_texture = game.boss.heart_textures[3]
-        case 25..=49:
-            boss_current_texture = game.boss.heart_textures[2]
-        case 50..=74:
-            boss_current_texture = game.boss.heart_textures[1]
-        case 75..=200:
-            boss_current_texture = game.boss.heart_textures[0]
-        case:
-            //dead
-            boss_current_texture = game.boss.heart_textures[4]
+    case 1..<24: 
+        boss_current_texture = game.boss.heart_textures[3]
+    case 25..=49:
+        boss_current_texture = game.boss.heart_textures[2]
+    case 50..=74:
+        boss_current_texture = game.boss.heart_textures[1]
+    case 75..=200:
+        boss_current_texture = game.boss.heart_textures[0]
+    case:
+        //dead
+        boss_current_texture = game.boss.heart_textures[4]
         }
     heart_position := game.boss.position + rl.Vector2{200, 20}
     rl.DrawTextureEx(
@@ -355,5 +355,17 @@ draw_fight :: proc(game: Game) {
     for hb in game.boss.hit_boxes{
         rl.DrawRectangleLinesEx(hb, 2, rl.RED)
     }
+
+    // draw boss timer
+    boss_timer_str := strings.clone_to_cstring(fmt.tprintf("COUNTDOWN\t%v", i32(game.boss_duration)))
+    defer delete(boss_timer_str)
+    boss_timer_str_pos := rl.Vector2{0, 20}
+    rl.DrawTextEx(
+        game.ui.font, 
+        boss_timer_str, 
+        boss_timer_str_pos, 
+        font_size, 
+        spacing, 
+        rl.Color{224, 248, 208, 255})
     rl.EndDrawing()
 }

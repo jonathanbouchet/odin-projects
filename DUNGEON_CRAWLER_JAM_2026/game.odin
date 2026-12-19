@@ -67,6 +67,7 @@ Game :: struct {
     items: [dynamic]Item_Game,
     state: Game_State,
     boss: Boss,
+    boss_duration: f32,
 }
 
 load_and_make_model :: proc(path: string, dim: rl.Vector3) -> rl.Model {
@@ -236,7 +237,7 @@ draw_level :: proc(game: Game) {
                 }
             } else if game.current_map[z][x] == 3 {
                 door_pos := rl.Vector3{world_pos.x, TILE_SIZE / 2.0, world_pos.z}
-                rl.DrawModelEx(game.models["wall"], door_pos, rl.Vector3{0, 1, 0}, 0.0, 1.0, rl.RAYWHITE)
+                rl.DrawModelEx(game.models["wall_int"], door_pos, rl.Vector3{0, 1, 0}, 0.0, 1.0, rl.RAYWHITE)
             } else {
                 rl.DrawModelEx(game.models["ceiling"], world_pos_ceiling, rl.Vector3{1, 0, 0}, 0.0, 1.0, rl.RAYWHITE)
                 rl.DrawModelEx(game.models["floor"], world_pos, rl.Vector3{1, 0, 0}, 0.0, 1.0, rl.RAYWHITE)
@@ -316,4 +317,29 @@ make_sword :: proc() -> Item_Game {
 		sword_position_min + rl.Vector3{1, 1, 1},
 	}
     return sword
+}
+
+restart :: proc(game: ^Game, enemy: ^Enemy) {
+    game.ui.mirror.state = .FREE
+    game.ui.sword.state = .FREE
+    {
+        if len(game.items) == 0{
+            append(&game.items, make_mirror())
+            append(&game.items, make_sword())
+        } else if len(game.items) == 1{
+            if game.items[0].name =="mirror"{
+                append(&game.items, make_sword())
+            } else {
+                append(&game.items, make_mirror())
+            }
+        }
+    }
+    enemy.grid_pos = {1, 10} // TO DO: randomize
+    enemy_grid_to_world(enemy)
+    enemy.state = .PATROL
+    game.ui.start_button.state = .ACTIVE
+    game.ui.restart_button.state = .ACTIVE
+    game.ui.show_hints.state = .ACTIVE
+    game.ui.restart_from_hint_button.state = .ACTIVE
+    game.ui.restart_button_win.state = .ACTIVE
 }
