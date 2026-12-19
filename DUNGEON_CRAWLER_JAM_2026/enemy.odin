@@ -90,7 +90,10 @@ move_enemy :: proc(enemy: ^Enemy, game: ^Game){
         current := rl.Vector2{(f32(target[0]) + 0.5)*TILE_WIDTH, (f32(target[1]) + 0.5)*TILE_WIDTH}
         enemy_pos := rl.Vector2{f32(enemy.position[0])*TILE_WIDTH, f32(enemy.position[2])*TILE_WIDTH} //3D
         dist_squared := rl.Vector2Distance(current, enemy_pos)
-        if dist_squared < 32 {
+        if game.ui.mirror.state == .EQUIPPED{
+            // can fight the boss
+            game.state = .BOSS
+        } else if dist_squared < 32 {
             game.player.hp -= 0.5
             // chekcing if game has ending
             if game.player.hp <= 0 {

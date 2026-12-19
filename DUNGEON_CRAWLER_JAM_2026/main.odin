@@ -123,7 +123,7 @@ main :: proc() {
 	defer delete(map_data.data)
 
 	p := Player {
-		grid_pos   = {1, 8},
+		grid_pos   = {1, 10},
 		facing     = 0, // facing north
 		eye_height = TILE_SIZE / 2,
 		hp = 100,
@@ -198,7 +198,7 @@ main :: proc() {
 		player = p,
 		shader = rl.LoadShader("assets/shaders/basic.vs", "assets/shaders/basic.fs"),
 		ui = ui_main,
-		state = .BOSS,
+		state = .INIT,
 	}
 	
 	game.current_map_id = 0
@@ -264,7 +264,7 @@ main :: proc() {
 
 	// enemy: testing
 	enemy := Enemy {
-		grid_pos = {2, 3},
+		grid_pos = {5, 3},
 		state = .PATROL,
 		patrol_speed = 2.0,
 		chase_speed = 5.0,
@@ -387,10 +387,10 @@ main :: proc() {
 		update_button(&game.ui.show_hints)
 		update_button(&game.ui.restart_from_hint_button)
 		update_button(&game.ui.restart_button_win)
-		update_fight(&game)
+		// update_fight(&game, &enemy)
 
 		if game.state == .BOSS {
-			// update_fight(&game)
+			update_fight(&game, &enemy)
 			draw_fight(game)
 		} else if game.state == .WON {
 				draw_won(game)
