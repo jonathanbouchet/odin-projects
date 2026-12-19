@@ -198,7 +198,7 @@ main :: proc() {
 		player = p,
 		shader = rl.LoadShader("assets/shaders/basic.vs", "assets/shaders/basic.fs"),
 		ui = ui_main,
-		state = .INIT,
+		state = .BOSS,
 	}
 	
 	game.current_map_id = 0
@@ -219,6 +219,7 @@ main :: proc() {
 	game.models["enemy"] = load_and_make_model("assets/textures/medusa.png", rl.Vector3{TILE_SIZE, TILE_SIZE, 0.001})
 	game.models["mirror"] = load_and_make_model("assets/textures/mirror.png", rl.Vector3{TILE_SIZE, TILE_SIZE, 0.001})
 	game.models["sword"] = load_and_make_model("assets/textures/sword.png", rl.Vector3{TILE_SIZE, TILE_SIZE, 0.001})
+	game.models["wall_int"] = load_and_make_model("assets/textures/wall_v2_32x32-3.png", rl.Vector3{TILE_SIZE, TILE_SIZE, TILE_SIZE})
 
 	// add game items
 	mirror := Item_Game{
@@ -271,6 +272,28 @@ main :: proc() {
 	}
 	enemy_grid_to_world(&enemy)
 
+	boss := Boss {
+		position = rl.Vector2{50, 50},
+		texture = rl.LoadTexture("assets/textures/minotaur_128x128-3.png"),
+		state = .ALIVE,
+		rotation = 0.0,
+		scale = 1.5,
+		hp = 100,
+		heart_textures = [5]rl.Texture{
+			rl.LoadTexture("assets/textures/heart-1.png"),
+			rl.LoadTexture("assets/textures/heart-2.png"),
+			rl.LoadTexture("assets/textures/heart-3.png"),
+			rl.LoadTexture("assets/textures/heart-4.png"),
+			rl.LoadTexture("assets/textures/heart-5.png"),
+		},
+		hit_boxes = [3]rl.Rectangle{
+			rl.Rectangle{80, 50, 140, 60},
+			rl.Rectangle{80, 115, 140, 60},
+			rl.Rectangle{80, 180, 140, 60},
+		}
+	}
+	game.boss = boss
+
 	waypoints_data: [dynamic][2]i32
 	defer delete(waypoints_data)
 	append(&waypoints_data, [2]i32{2, 2})
@@ -303,8 +326,8 @@ main :: proc() {
 	enemy.waypoint_id = &waypoint_id
 
 	start_button := Button{
-        position = [2]f32{160.0, 150.0}, 
-        text = "ENTER",
+        position = [2]f32{120.0, 150.0}, 
+        text = "ENTER THE MAZE",
         font_size = 20.0,
         spacing = 2.0,
         text_color = rl.Color{224, 248, 208, 255},
@@ -323,14 +346,72 @@ main :: proc() {
         state = .ACTIVE,
     }
 	game.ui.restart_button = restart_button
-	fmt.printfln("restart button: %v", game.ui.restart_button)
+
+	hints_button := Button{
+        position = [2]f32{140.0, 170.0}, 
+        text = "SHOW HINTS",
+        font_size = 20.0,
+        spacing = 2.0,
+        text_color = rl.Color{224, 248, 208, 255},
+        text_color_hover = rl.Color{52, 104, 86, 255},
+        state = .ACTIVE,
+    }
+	game.ui.show_hints = hints_button
+
+	restart_hint_button := Button{
+        position = [2]f32{160.0, 150.0}, 
+        text = "RESTART",
+        font_size = 20.0,
+        spacing = 2.0,
+        text_color = rl.Color{224, 248, 208, 255},
+        text_color_hover = rl.Color{52, 104, 86, 255},
+        state = .ACTIVE,
+    }
+	game.ui.restart_from_hint_button = restart_hint_button
+
+	restart_button_win := Button{
+        position = [2]f32{160.0, 150.0}, 
+        text = "RESTART",
+        font_size = 20.0,
+        spacing = 2.0,
+        text_color = rl.Color{224, 248, 208, 255},
+        text_color_hover = rl.Color{52, 104, 86, 255},
+        state = .ACTIVE,
+    }
+	game.ui.restart_button_win = restart_hint_button
 
 	for !rl.WindowShouldClose() {
 
 		update_button(&game.ui.start_button)
 		update_button(&game.ui.restart_button)
+		update_button(&game.ui.show_hints)
+		update_button(&game.ui.restart_from_hint_button)
+		update_button(&game.ui.restart_button_win)
+		update_fight(&game)
 
-		if game.state == .INIT{
+		if game.state == .BOSS {
+			// update_fight(&game)
+			draw_fight(game)
+		} else if game.state == .WON {
+				draw_won(game)
+		} else if game.state == .HINT{
+			draw_hints(game)
+			if game.ui.restart_from_hint_button.state == .PRESSED{
+				game.state = .RUN
+				// reset everything
+				game.player.hp = 100
+				game.player.grid_pos = {1, 1}
+				game.player.facing = 0
+				game.ui.mirror.state = .FREE
+				game.ui.sword.state = .FREE
+				enemy.grid_pos = {1, 10} // TO DO: randomize
+				enemy_grid_to_world(&enemy)
+				enemy.state = .PATROL
+				game.ui.start_button.state = .ACTIVE
+				game.ui.restart_button.state = .ACTIVE
+				// TO DO: replace items
+			}
+		} else if game.state == .INIT{
 			draw_init(game)
 			if game.ui.start_button.state == .PRESSED{
 				game.state = .RUN
@@ -351,6 +432,8 @@ main :: proc() {
 				game.ui.start_button.state = .ACTIVE
 				game.ui.restart_button.state = .ACTIVE
 				// TO DO: replace items
+			} else if game.ui.show_hints.state == .PRESSED{
+				game.state = .HINT
 			}
 		} else if game.state == .RUN {
 			// update game input

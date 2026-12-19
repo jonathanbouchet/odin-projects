@@ -57,6 +57,9 @@ Ui_Main :: struct {
     font: rl.Font,
     start_button: Button,
     restart_button: Button,
+    show_hints: Button,
+    restart_from_hint_button: Button,
+    restart_button_win: Button,
     minimap: MiniMap,
     player_icon: Player_Icon,
     items_frame: [2]Frame_Item,
@@ -227,10 +230,10 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy, path: [dyn
 draw_init :: proc(game: Game){
     rl.BeginDrawing()
     rl.ClearBackground(BACKGROUND)
-    game_title_str := strings.clone_to_cstring(fmt.tprint("thEGGeus in Minotaur's lair"))
-    game_title_pos := rl.Vector2{50, 100}
-    font_size: f32 = 20
-    spacing: f32 = 2
+    game_title_str := strings.clone_to_cstring(fmt.tprint("thEGGeus"))
+    game_title_pos := rl.Vector2{30, 60}
+    font_size: f32 = 80
+    spacing: f32 = 1
     defer delete(game_title_str)
     rl.DrawTextEx(game.ui.font, game_title_str, game_title_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
     draw_button(game.ui.start_button, game)
@@ -240,16 +243,117 @@ draw_init :: proc(game: Game){
 draw_end :: proc(game: Game) {
     rl.BeginDrawing()
     rl.ClearBackground(BACKGROUND)
-    dead_str := strings.clone_to_cstring(fmt.tprintf("DEAD"))
+    dead_str := strings.clone_to_cstring(fmt.tprintf("MEDUSA STONED YOU"))
     defer delete(dead_str)
     rl.DrawTextEx(
         game.ui.font, 
         dead_str, 
-        rl.Vector2{120, 50},
-        60, 
-        20, 
+        rl.Vector2{10, 60},
+        40, 
+        1, 
         rl.Color{224, 248, 208, 255},
     )
     draw_button(game.ui.restart_button, game)
+    draw_button(game.ui.show_hints, game)
+    rl.EndDrawing()
+}
+
+draw_won :: proc(game: Game) {
+    rl.BeginDrawing()
+    rl.ClearBackground(BACKGROUND)
+    won_str := strings.clone_to_cstring(fmt.tprintf("MINOTAUR IS VANQUISHED"))
+    defer delete(won_str)
+    rl.DrawTextEx(
+        game.ui.font, 
+        won_str, 
+        rl.Vector2{5, 60},
+        40, 
+        1, 
+        rl.Color{224, 248, 208, 255},
+    )
+    draw_button(game.ui.restart_button_win, game)
+    rl.EndDrawing()
+}
+
+draw_hints :: proc(game: Game){
+    rl.BeginDrawing()
+    rl.ClearBackground(BACKGROUND)
+    hint1 := strings.clone_to_cstring(fmt.tprintf("YOU NEED AN ITEM TO FACE THE MEDUSA"))
+    hint2 := strings.clone_to_cstring(fmt.tprintf("ANOTHER ITEM CAN HELP YOU DEFEAT\n THE MINOTAUR"))
+    defer delete(hint1)
+    defer delete(hint2)
+    rl.DrawTextEx(
+        game.ui.font, 
+        hint1, 
+        rl.Vector2{10, 60},
+        16, 
+        1, 
+        rl.Color{224, 248, 208, 255},
+    )
+    rl.DrawTextEx(
+        game.ui.font, 
+        hint2, 
+        rl.Vector2{10, 100},
+        16, 
+        1, 
+        rl.Color{224, 248, 208, 255},
+    )
+    draw_button(game.ui.restart_from_hint_button, game)
+    rl.EndDrawing()
+}
+
+draw_fight :: proc(game: Game) {
+    rl.BeginDrawing()
+    rl.ClearBackground(BACKGROUND)
+    rl.DrawTextureEx(
+        game.boss.texture, 
+        game.boss.position,
+        game.boss.rotation,
+        game.boss.scale,
+        rl.RAYWHITE,
+    )
+
+    // draw boss life 
+    boss_current_texture: rl.Texture
+    switch game.boss.hp {
+        case 1..<24: 
+            boss_current_texture = game.boss.heart_textures[3]
+        case 25..=49:
+            boss_current_texture = game.boss.heart_textures[2]
+        case 50..=74:
+            boss_current_texture = game.boss.heart_textures[1]
+        case 75..=200:
+            boss_current_texture = game.boss.heart_textures[0]
+        case:
+            //dead
+            boss_current_texture = game.boss.heart_textures[4]
+        }
+    heart_position := game.boss.position + rl.Vector2{200, 20}
+    rl.DrawTextureEx(
+        boss_current_texture, 
+        heart_position,
+        game.boss.rotation,
+        3,
+        rl.RAYWHITE,
+    )
+
+    // draw boss HP values
+    boss_hp_str := strings.clone_to_cstring(fmt.tprintf("HP\t%v", i32(game.boss.hp)))
+    defer delete(boss_hp_str)
+    boss_hp_str_pos := rl.Vector2{260, 160}
+    font_size: f32 = 30
+    spacing: f32 = 1
+    rl.DrawTextEx(
+        game.ui.font, 
+        boss_hp_str, 
+        boss_hp_str_pos, 
+        font_size, 
+        spacing, 
+        rl.Color{224, 248, 208, 255} if game.boss.hp > 0 else rl.Color{52, 104, 86, 255})
+
+    //draw boss hit boxes
+    for hb in game.boss.hit_boxes{
+        rl.DrawRectangleLinesEx(hb, 2, rl.RED)
+    }
     rl.EndDrawing()
 }

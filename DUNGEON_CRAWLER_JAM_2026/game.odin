@@ -16,7 +16,10 @@ DIR_VECTORS := [4][2]i32 {
 
 Game_State :: enum {
     INIT,
+    HINT,
     RUN,
+    BOSS,
+    WON,
     END,
 }
 
@@ -63,6 +66,7 @@ Game :: struct {
     lighting: Lighting,
     items: [dynamic]Item_Game,
     state: Game_State,
+    boss: Boss,
 }
 
 load_and_make_model :: proc(path: string, dim: rl.Vector3) -> rl.Model {
@@ -234,9 +238,9 @@ draw_level :: proc(game: Game) {
                 if game.tile_debug{
                     rl.DrawCubeWires(wall_pos, TILE_SIZE, TILE_SIZE, TILE_SIZE, rl.RED)
                 }
-            } else if game.current_map[z][x] == 2 {
+            } else if game.current_map[z][x] == 3 {
                 door_pos := rl.Vector3{world_pos.x, TILE_SIZE / 2.0, world_pos.z}
-                rl.DrawModelEx(game.models["door"], door_pos, rl.Vector3{0, 1, 0}, 0.0, 1.0, rl.RAYWHITE)
+                rl.DrawModelEx(game.models["wall"], door_pos, rl.Vector3{0, 1, 0}, 0.0, 1.0, rl.RAYWHITE)
             } else {
                 rl.DrawModelEx(game.models["ceiling"], world_pos_ceiling, rl.Vector3{1, 0, 0}, 0.0, 1.0, rl.RAYWHITE)
                 rl.DrawModelEx(game.models["floor"], world_pos, rl.Vector3{1, 0, 0}, 0.0, 1.0, rl.RAYWHITE)
@@ -258,6 +262,7 @@ defer_delete :: proc(game: Game) {
     defer delete(game.models)
 	defer rl.UnloadShader(game.shader)
 	defer rl.UnloadModel(game.models["wall"])
+    defer rl.UnloadModel(game.models["wall_int"])
 	defer rl.UnloadModel(game.models["floor"])
 	defer rl.UnloadModel(game.models["ceiling"])
     defer rl.UnloadModel(game.models["door"])
@@ -269,6 +274,7 @@ defer_delete :: proc(game: Game) {
     }
 
 	defer rl.UnloadTexture(game.models["wall"].materials[0].maps[rl.MaterialMapIndex.ALBEDO].texture)
+    defer rl.UnloadTexture(game.models["wall_int"].materials[0].maps[rl.MaterialMapIndex.ALBEDO].texture)
 	defer rl.UnloadTexture(game.models["floor"].materials[0].maps[rl.MaterialMapIndex.ALBEDO].texture)
 	defer rl.UnloadTexture(game.models["ceiling"].materials[0].maps[rl.MaterialMapIndex.ALBEDO].texture)
     defer rl.UnloadTexture(game.models["door"].materials[0].maps[rl.MaterialMapIndex.ALBEDO].texture)
