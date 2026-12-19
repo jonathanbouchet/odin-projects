@@ -16,6 +16,7 @@ DIR_VECTORS := [4][2]i32 {
 
 Game_State :: enum {
     INIT,
+    INTRO,
     HINT,
     RUN,
     BOSS,
@@ -336,6 +337,7 @@ restart :: proc(game: ^Game, enemy: ^Enemy) {
     enemy.grid_pos = {1, 10} // TO DO: randomize
     enemy_grid_to_world(enemy)
     enemy.state = .PATROL
+    game.ui.story_button.state = .ACTIVE
     game.ui.start_button.state = .ACTIVE
     game.ui.restart_button.state = .ACTIVE
     game.ui.show_hints.state = .ACTIVE

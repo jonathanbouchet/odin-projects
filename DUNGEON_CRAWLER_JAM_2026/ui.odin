@@ -55,6 +55,7 @@ Item :: struct {
 Ui_Main :: struct {
     ui_container: rl.Rectangle,
     font: rl.Font,
+    story_button: Button,
     start_button: Button,
     restart_button: Button,
     show_hints: Button,
@@ -164,9 +165,9 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy) {
         player_current_texture = game.ui.player_icon.textures[3]
     case 25..=49:
         player_current_texture = game.ui.player_icon.textures[2]
-    case 50..=74:
+    case 50..=98:
         player_current_texture = game.ui.player_icon.textures[1]
-    case 75..=200:
+    case 100..=200:
         player_current_texture = game.ui.player_icon.textures[0]
     case:
         player_current_texture = game.ui.player_icon.textures[4]
@@ -215,16 +216,49 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy) {
     draw_minimap(game, waypoints, enemy)
 }
 
+draw_story :: proc(game: Game){
+    rl.BeginDrawing()
+    rl.ClearBackground(BACKGROUND)
+    game_str_1 := strings.clone_to_cstring(fmt.tprint("you are ThEGGeus, tasked to kill the Minotaur"))
+    game_str_2 := strings.clone_to_cstring(fmt.tprint("Hovever the beast get echoes of it,"))
+    game_str_3 := strings.clone_to_cstring(fmt.tprint("and asked his beloved friend, Medusa, to help him"))
+    game_str_4 := strings.clone_to_cstring(fmt.tprint("Enter his maze, avoid the medusas that will"))
+    game_str_5 := strings.clone_to_cstring(fmt.tprint("transform you into stone if detected, "))
+    game_str_6 := strings.clone_to_cstring(fmt.tprint("and killed the half-man, half-bull"))
+    game_str1_pos := rl.Vector2{20, 10}
+    game_str2_pos := rl.Vector2{60, 30}
+    game_str3_pos := rl.Vector2{5, 50}
+    game_str4_pos := rl.Vector2{20, 70}
+    game_str5_pos := rl.Vector2{60, 90}
+    game_str6_pos := rl.Vector2{70, 110}
+    font_size: f32 = 15
+    spacing: f32 = 1
+    defer delete(game_str_1)
+    defer delete(game_str_2)
+    defer delete(game_str_3)
+    defer delete(game_str_4)
+    defer delete(game_str_5)
+    defer delete(game_str_6)
+    rl.DrawTextEx(game.ui.font, game_str_1, game_str1_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
+    rl.DrawTextEx(game.ui.font, game_str_2, game_str2_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
+    rl.DrawTextEx(game.ui.font, game_str_3, game_str3_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
+    rl.DrawTextEx(game.ui.font, game_str_4, game_str4_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
+    rl.DrawTextEx(game.ui.font, game_str_5, game_str5_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
+    rl.DrawTextEx(game.ui.font, game_str_6, game_str6_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
+    draw_button(game.ui.start_button, game)
+    rl.EndDrawing()
+}
+
 draw_init :: proc(game: Game){
     rl.BeginDrawing()
     rl.ClearBackground(BACKGROUND)
-    game_title_str := strings.clone_to_cstring(fmt.tprint("thEGGeus"))
+    game_title_str := strings.clone_to_cstring(fmt.tprint("THEGGEUS"))
     game_title_pos := rl.Vector2{30, 60}
     font_size: f32 = 80
     spacing: f32 = 1
     defer delete(game_title_str)
     rl.DrawTextEx(game.ui.font, game_title_str, game_title_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
-    draw_button(game.ui.start_button, game)
+    draw_button(game.ui.story_button, game)
     rl.EndDrawing()
 }
 
@@ -249,12 +283,12 @@ draw_end :: proc(game: Game) {
 draw_won :: proc(game: Game) {
     rl.BeginDrawing()
     rl.ClearBackground(BACKGROUND)
-    won_str := strings.clone_to_cstring(fmt.tprintf("MINOTAUR IS VANQUISHED"))
+    won_str := strings.clone_to_cstring(fmt.tprintf("MINOTAUR IS DEAD"))
     defer delete(won_str)
     rl.DrawTextEx(
         game.ui.font, 
         won_str, 
-        rl.Vector2{5, 60},
+        rl.Vector2{40, 60},
         40, 
         1, 
         rl.Color{224, 248, 208, 255},
@@ -267,13 +301,13 @@ draw_hints :: proc(game: Game){
     rl.BeginDrawing()
     rl.ClearBackground(BACKGROUND)
     hint1 := strings.clone_to_cstring(fmt.tprintf("YOU NEED AN ITEM TO FACE THE MEDUSA"))
-    hint2 := strings.clone_to_cstring(fmt.tprintf("ANOTHER ITEM CAN HELP YOU DEFEAT\n THE MINOTAUR"))
+    hint2 := strings.clone_to_cstring(fmt.tprintf("ANOTHER ITEM CAN HELP YOU DEFEAT THE MINOTAUR"))
     defer delete(hint1)
     defer delete(hint2)
     rl.DrawTextEx(
         game.ui.font, 
         hint1, 
-        rl.Vector2{10, 60},
+        rl.Vector2{50, 60},
         16, 
         1, 
         rl.Color{224, 248, 208, 255},
@@ -281,7 +315,7 @@ draw_hints :: proc(game: Game){
     rl.DrawTextEx(
         game.ui.font, 
         hint2, 
-        rl.Vector2{10, 100},
+        rl.Vector2{5, 100},
         16, 
         1, 
         rl.Color{224, 248, 208, 255},
@@ -308,9 +342,9 @@ draw_fight :: proc(game: Game) {
         boss_current_texture = game.boss.heart_textures[3]
     case 25..=49:
         boss_current_texture = game.boss.heart_textures[2]
-    case 50..=74:
+    case 50..=99:
         boss_current_texture = game.boss.heart_textures[1]
-    case 75..=200:
+    case 100..=200:
         boss_current_texture = game.boss.heart_textures[0]
     case:
         //dead
@@ -340,8 +374,17 @@ draw_fight :: proc(game: Game) {
         rl.Color{224, 248, 208, 255} if game.boss.hp > 0 else rl.Color{52, 104, 86, 255})
 
     //draw boss hit boxes
-    for hb in game.boss.hit_boxes{
-        rl.DrawRectangleLinesEx(hb, 2, rl.RED)
+    // for hb in game.boss.hit_boxes{
+    //     rl.DrawRectangleLinesEx(hb, 2, rl.RED)
+    // }
+    if game.boss_duration>=2 && game.boss_duration<3{
+        rl.DrawRectangleLinesEx(game.boss.hit_boxes[0], 2, rl.Color{52, 104, 86, 255})
+    }
+    if game.boss_duration>=1 && game.boss_duration<2{
+        rl.DrawRectangleLinesEx(game.boss.hit_boxes[1], 2, rl.Color{52, 104, 86, 255})
+    }
+    if game.boss_duration>=0 && game.boss_duration<1{
+        rl.DrawRectangleLinesEx(game.boss.hit_boxes[2], 2, rl.Color{52, 104, 86, 255})
     }
 
     // draw boss timer

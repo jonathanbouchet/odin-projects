@@ -46,10 +46,13 @@ draw_debug :: proc(game: Game, enemy: Enemy) {
 	defer delete(enemy_target_idx_str)
 	player_colliding_str := strings.clone_to_cstring(fmt.tprintf("is colliding: %v with %v", game.player.is_colliding, game.player.collider_name))
 	defer delete(player_colliding_str)
+	game_state_str := strings.clone_to_cstring(fmt.tprintf("GAME STATE: %v", game.state))
+	defer delete(game_state_str)
 	rl.DrawText(fps_str, 0, 0, 10, CROSSHAIR)
 	rl.DrawText(player_pos_str, 0, 10, 10, CROSSHAIR)
 	rl.DrawText(enemy_target_idx_str, 0, 20, 10, CROSSHAIR)
 	rl.DrawText(player_colliding_str, 0, 30, 10, CROSSHAIR)
+	rl.DrawText(game_state_str, 0, 40, 10, CROSSHAIR)
     rl.DrawLineV(rl.Vector2{0, HEIGHT_FULL/2}, {WIDTH, HEIGHT_FULL/2}, CROSSHAIR)
     rl.DrawLineV(rl.Vector2{WIDTH/2, 0}, {WIDTH/2, HEIGHT}, CROSSHAIR)
 }
@@ -132,6 +135,66 @@ main :: proc() {
 	p.target_yaw = f32(p.facing) * (math.PI / 2.0)
 	p.visual_yaw = p.target_yaw
 
+	story_button := Button{
+        position = [2]f32{120.0, 150.0}, 
+        text = "ENTER THE MAZE",
+        font_size = 20.0,
+        spacing = 2.0,
+        text_color = rl.Color{224, 248, 208, 255},
+        text_color_hover = rl.Color{52, 104, 86, 255},
+        state = .ACTIVE,
+    }
+
+	start_button := Button{
+        position = [2]f32{160.0, 150.0}, 
+        text = "START",
+        font_size = 20.0,
+        spacing = 2.0,
+        text_color = rl.Color{224, 248, 208, 255},
+        text_color_hover = rl.Color{52, 104, 86, 255},
+        state = .ACTIVE,
+    }
+
+	restart_button := Button{
+        position = [2]f32{160.0, 150.0}, 
+        text = "RESTART",
+        font_size = 20.0,
+        spacing = 2.0,
+        text_color = rl.Color{224, 248, 208, 255},
+        text_color_hover = rl.Color{52, 104, 86, 255},
+        state = .ACTIVE,
+    }
+
+	hints_button := Button{
+        position = [2]f32{140.0, 170.0}, 
+        text = "SHOW HINTS",
+        font_size = 20.0,
+        spacing = 2.0,
+        text_color = rl.Color{224, 248, 208, 255},
+        text_color_hover = rl.Color{52, 104, 86, 255},
+        state = .ACTIVE,
+    }
+
+	restart_hint_button := Button{
+        position = [2]f32{160.0, 150.0}, 
+        text = "RESTART",
+        font_size = 20.0,
+        spacing = 2.0,
+        text_color = rl.Color{224, 248, 208, 255},
+        text_color_hover = rl.Color{52, 104, 86, 255},
+        state = .ACTIVE,
+    }
+
+	restart_button_win := Button{
+        position = [2]f32{160.0, 150.0}, 
+        text = "RESTART",
+        font_size = 20.0,
+        spacing = 2.0,
+        text_color = rl.Color{224, 248, 208, 255},
+        text_color_hover = rl.Color{52, 104, 86, 255},
+        state = .ACTIVE,
+    }
+
 	ui_main: Ui_Main = {
 		ui_container = rl.Rectangle{f32(WIDTH), 0, f32(WIDTH_UI), HEIGHT},
 		font = rl.LoadFontEx("assets/fonts/Greek-Freak.ttf", 64, nil, 0),
@@ -187,6 +250,12 @@ main :: proc() {
 			scale = 1.4,
 			state = .FREE,
 		},
+		story_button = story_button,
+		start_button = start_button,
+		restart_button = restart_button,
+		show_hints = hints_button,
+		restart_from_hint_button = restart_hint_button,
+		restart_button_win = restart_button_win,
 	}
 
 	game:= Game{
@@ -197,7 +266,7 @@ main :: proc() {
 		player = p,
 		shader = rl.LoadShader("assets/shaders/basic.vs", "assets/shaders/basic.fs"),
 		ui = ui_main,
-		state = .INIT,
+		state = .INTRO,
 		boss_duration = 3.0,
 	}
 	
@@ -274,69 +343,7 @@ main :: proc() {
 	enemy.path = waypoints_data
 	enemy.waypoint_id = &waypoint_id
 
-	start_button := Button{
-        position = [2]f32{120.0, 150.0}, 
-        text = "ENTER THE MAZE",
-        font_size = 20.0,
-        spacing = 2.0,
-        text_color = rl.Color{224, 248, 208, 255},
-        text_color_hover = rl.Color{52, 104, 86, 255},
-        state = .ACTIVE,
-    }
-	game.ui.start_button = start_button
-
-	restart_button := Button{
-        position = [2]f32{160.0, 150.0}, 
-        text = "RESTART",
-        font_size = 20.0,
-        spacing = 2.0,
-        text_color = rl.Color{224, 248, 208, 255},
-        text_color_hover = rl.Color{52, 104, 86, 255},
-        state = .ACTIVE,
-    }
-	game.ui.restart_button = restart_button
-
-	hints_button := Button{
-        position = [2]f32{140.0, 170.0}, 
-        text = "SHOW HINTS",
-        font_size = 20.0,
-        spacing = 2.0,
-        text_color = rl.Color{224, 248, 208, 255},
-        text_color_hover = rl.Color{52, 104, 86, 255},
-        state = .ACTIVE,
-    }
-	game.ui.show_hints = hints_button
-
-	restart_hint_button := Button{
-        position = [2]f32{160.0, 150.0}, 
-        text = "RESTART",
-        font_size = 20.0,
-        spacing = 2.0,
-        text_color = rl.Color{224, 248, 208, 255},
-        text_color_hover = rl.Color{52, 104, 86, 255},
-        state = .ACTIVE,
-    }
-	game.ui.restart_from_hint_button = restart_hint_button
-
-	restart_button_win := Button{
-        position = [2]f32{160.0, 150.0}, 
-        text = "RESTART",
-        font_size = 20.0,
-        spacing = 2.0,
-        text_color = rl.Color{224, 248, 208, 255},
-        text_color_hover = rl.Color{52, 104, 86, 255},
-        state = .ACTIVE,
-    }
-	game.ui.restart_button_win = restart_button_win
-
 	for !rl.WindowShouldClose() {
-
-		update_button(&game.ui.start_button)
-		update_button(&game.ui.restart_button)
-		update_button(&game.ui.show_hints)
-		update_button(&game.ui.restart_from_hint_button)
-		update_button(&game.ui.restart_button_win)
-		// update_fight(&game, &enemy)
 
 		if game.state == .BOSS {
 			game.boss_duration -= rl.GetFrameTime()
@@ -349,6 +356,7 @@ main :: proc() {
 				game.boss_duration = 5.0 // initial value
 			}
 		} else if game.state == .WON {
+			update_button(&game.ui.restart_button_win)
 				draw_won(game)
 				if game.ui.restart_button_win.state == .PRESSED {
 					game.state = .RUN
@@ -358,6 +366,7 @@ main :: proc() {
 					restart(&game, &enemy)
 				}
 		} else if game.state == .HINT{
+			update_button(&game.ui.restart_from_hint_button)
 			draw_hints(game)
 			if game.ui.restart_from_hint_button.state == .PRESSED {
 				game.state = .RUN
@@ -366,11 +375,21 @@ main :: proc() {
 				restart(&game, &enemy)
 			}
 		} else if game.state == .INIT{
-			draw_init(game)
+			update_button(&game.ui.story_button)
+			draw_init(game) // title screen
+			if game.ui.story_button.state == .PRESSED{
+				fmt.printfln("story button pressed: %v", game.ui.story_button)
+				game.state = .INTRO
+			}
+		} else if game.state == .INTRO{
+			update_button(&game.ui.start_button)
+			draw_story(game) // intro story
 			if game.ui.start_button.state == .PRESSED{
 				game.state = .RUN
 			}
 		} else if game.state == .END {
+			update_button(&game.ui.restart_button)
+			update_button(&game.ui.show_hints)
 			draw_end(game)
 			if game.ui.restart_button.state == .PRESSED{
 				game.state = .RUN

@@ -21,7 +21,6 @@ Boss :: struct {
 
 update_fight :: proc(game: ^Game, enemy: ^Enemy) {
 	has_played: bool = false
-	fmt.printfln("boss time: %v", game.boss_duration)
 	if !has_played{
 		factor_sword: f32 = 1.5 if game.ui.sword.state == .EQUIPPED else 1.0
 		for hb, idx in game.boss.hit_boxes{
