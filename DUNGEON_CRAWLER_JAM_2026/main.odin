@@ -222,39 +222,8 @@ main :: proc() {
 	game.models["wall_int"] = load_and_make_model("assets/textures/wall_v2_32x32-3.png", rl.Vector3{TILE_SIZE, TILE_SIZE, TILE_SIZE})
 
 	// add game items
-	mirror := Item_Game{
-		id = 0,
-		grid_pos = {4, 4},
-		name = "mirror",
-	}
-	mirror_position_min: rl.Vector3 = grid_to_world_offset(mirror.grid_pos, 0)
-	mirror.world_pos = rl.Vector3{
-		mirror_position_min.x + 0.5, 
-		TILE_SIZE / 3.0, 
-		mirror_position_min.z + 0.5,
-	}
-	mirror.bounding_box = rl.BoundingBox{
-		mirror_position_min, 
-		mirror_position_min + rl.Vector3{0.5, 1, 0.5},
-	}
-
-	sword := Item_Game{
-		id = 1,
-		grid_pos = {9, 13},
-		name = "sword",
-	}
-	sword_position_min: rl.Vector3 = grid_to_world_offset(sword.grid_pos, 0)
-	sword.world_pos = rl.Vector3{
-		sword_position_min.x + 0.5, 
-		TILE_SIZE / 3.0, 
-		sword_position_min.z + 0.5,
-	}
-	sword.bounding_box = rl.BoundingBox{
-		sword_position_min, 
-		sword_position_min + rl.Vector3{1, 1, 1},
-	}
-	append(&game.items, mirror)
-	append(&game.items, sword)
+	append(&game.items, make_mirror())
+	append(&game.items, make_sword())
 
 	defer delete(game.items)
 
@@ -401,15 +370,28 @@ main :: proc() {
 				// reset everything
 				game.player.hp = 100
 				game.player.grid_pos = {1, 1}
-				game.player.facing = 0
 				game.ui.mirror.state = .FREE
 				game.ui.sword.state = .FREE
+				{
+					if len(game.items) == 0{
+						append(&game.items, make_mirror())
+						append(&game.items, make_sword())
+					} else if len(game.items) == 1{
+						if game.items[0].name =="mirror"{
+							append(&game.items, make_sword())
+						} else {
+							append(&game.items, make_mirror())
+						}
+					}
+				}
 				enemy.grid_pos = {1, 10} // TO DO: randomize
 				enemy_grid_to_world(&enemy)
 				enemy.state = .PATROL
 				game.ui.start_button.state = .ACTIVE
 				game.ui.restart_button.state = .ACTIVE
-				// TO DO: replace items
+				game.ui.show_hints.state = .ACTIVE
+				game.ui.restart_from_hint_button.state = .ACTIVE
+                game.ui.restart_button_win.state = .ACTIVE
 			}
 		} else if game.state == .INIT{
 			draw_init(game)
@@ -423,14 +405,29 @@ main :: proc() {
 				// reset everything
 				game.player.hp = 100
 				game.player.grid_pos = {1, 1}
-				game.player.facing = 0
+				// game.player.facing = 0
 				game.ui.mirror.state = .FREE
 				game.ui.sword.state = .FREE
+				{
+					if len(game.items) == 0{
+						append(&game.items, make_mirror())
+						append(&game.items, make_sword())
+					} else if len(game.items) == 1{
+						if game.items[0].name =="mirror"{
+							append(&game.items, make_sword())
+						} else {
+							append(&game.items, make_mirror())
+						}
+					}
+				}
 				enemy.grid_pos = {1, 10} // TO DO: randomize
 				enemy_grid_to_world(&enemy)
 				enemy.state = .PATROL
 				game.ui.start_button.state = .ACTIVE
 				game.ui.restart_button.state = .ACTIVE
+				game.ui.show_hints.state = .ACTIVE
+				game.ui.restart_from_hint_button.state = .ACTIVE
+                game.ui.restart_button_win.state = .ACTIVE
 				// TO DO: replace items
 			} else if game.ui.show_hints.state == .PRESSED{
 				game.state = .HINT

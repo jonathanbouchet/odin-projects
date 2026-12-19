@@ -28,15 +28,27 @@ update_fight :: proc(game: ^Game, enemy: ^Enemy) {
                 game.boss.hp -= (20*factor_sword)
                 game.state = .RUN
                 game.ui.mirror.state = .FREE
-                // game.player.grid_pos = {1, 1}
-				// game.player.facing = 0
-				game.ui.mirror.state = .FREE
 				game.ui.sword.state = .FREE
+                {
+					if len(game.items) == 0{
+						append(&game.items, make_mirror())
+						append(&game.items, make_sword())
+					} else if len(game.items) == 1{
+						if game.items[0].name =="mirror"{
+							append(&game.items, make_sword())
+						} else {
+							append(&game.items, make_mirror())
+						}
+					}
+				}
 				enemy.grid_pos = {1, 10} // TO DO: randomize
 				enemy_grid_to_world(enemy)
 				enemy.state = .PATROL
 				game.ui.start_button.state = .ACTIVE
 				game.ui.restart_button.state = .ACTIVE
+                game.ui.show_hints.state = .ACTIVE
+				game.ui.restart_from_hint_button.state = .ACTIVE
+                game.ui.restart_button_win.state = .ACTIVE
                 if game.boss.hp <= 0 {
                     game.state = .WON
                 }
@@ -46,15 +58,27 @@ update_fight :: proc(game: ^Game, enemy: ^Enemy) {
                 game.boss.hp -= (10*factor_sword)
                 game.state = .RUN
                 game.ui.mirror.state = .FREE
-                // game.player.grid_pos = {1, 1}
-				// game.player.facing = 0
-				game.ui.mirror.state = .FREE
 				game.ui.sword.state = .FREE
+                {
+					if len(game.items) == 0{
+						append(&game.items, make_mirror())
+						append(&game.items, make_sword())
+					} else if len(game.items) == 1 {
+						if game.items[0].name =="mirror"{
+							append(&game.items, make_sword())
+						} else {
+							append(&game.items, make_mirror())
+						}
+					}
+				}
 				enemy.grid_pos = {1, 10} // TO DO: randomize
 				enemy_grid_to_world(enemy)
 				enemy.state = .PATROL
 				game.ui.start_button.state = .ACTIVE
 				game.ui.restart_button.state = .ACTIVE
+                game.ui.show_hints.state = .ACTIVE
+				game.ui.restart_from_hint_button.state = .ACTIVE
+                game.ui.restart_button_win.state = .ACTIVE
                 if game.boss.hp <= 0 {
                     game.state = .WON
                 }
@@ -65,15 +89,27 @@ update_fight :: proc(game: ^Game, enemy: ^Enemy) {
                 game.boss.hp -= (5*factor_sword)
                 game.state = .RUN
                 game.ui.mirror.state = .FREE
-                // game.player.grid_pos = {1, 1}
-				// game.player.facing = 0
-				game.ui.mirror.state = .FREE
 				game.ui.sword.state = .FREE
+                {
+					if len(game.items) == 0{
+						append(&game.items, make_mirror())
+						append(&game.items, make_sword())
+					} else if len(game.items) == 1 {
+						if game.items[0].name =="mirror"{
+							append(&game.items, make_sword())
+						} else {
+							append(&game.items, make_mirror())
+						}
+					}
+				}
 				enemy.grid_pos = {1, 10} // TO DO: randomize
 				enemy_grid_to_world(enemy)
 				enemy.state = .PATROL
 				game.ui.start_button.state = .ACTIVE
 				game.ui.restart_button.state = .ACTIVE
+                game.ui.show_hints.state = .ACTIVE
+				game.ui.restart_from_hint_button.state = .ACTIVE
+                game.ui.restart_button_win.state = .ACTIVE
                 if game.boss.hp <= 0 {
                     game.state = .WON
                 }

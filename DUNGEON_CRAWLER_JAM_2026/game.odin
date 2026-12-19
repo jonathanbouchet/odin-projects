@@ -190,7 +190,7 @@ update_game :: proc(game: ^Game) {
 update_collision :: proc(game: ^Game) {
     game.player.is_colliding = false
     game.player.collider_name = ""
-    for item in game.items {
+    for item, index in game.items {
         item_bb:= item.bounding_box
         player_pos_min := grid_to_world_offset(game.player.grid_pos, 0)
         player_pos_world := rl.Vector3{
@@ -202,23 +202,19 @@ update_collision :: proc(game: ^Game) {
             player_pos_world, 
             player_pos_world + rl.Vector3{0.25, 1, 0.25},
         }
-        // player_bb := rl.BoundingBox{
-        //     player_pos_min, 
-        //     player_pos_min + rl.Vector3{0.5, 1, 0.5},
-        // }
         if rl.CheckCollisionBoxes(item_bb, player_bb) {
             fmt.printfln("collision between player bb %v and %v bb %v", player_bb, item.name, item.bounding_box)
             game.player.is_colliding = true
             game.player.collider_name = item.name
             if item.name == "mirror" {
                 game.ui.mirror.state = .EQUIPPED
-                ordered_remove(&game.items, 0)
+                ordered_remove(&game.items, index)
             } else if item.name == "sword" {
                 game.ui.sword.state = .EQUIPPED
                 if len(game.items) > 1 {
-                    ordered_remove(&game.items, 1)
+                    ordered_remove(&game.items, index)
                 } else {
-                    ordered_remove(&game.items, 0)
+                    ordered_remove(&game.items, index)
                 }
             } else {
                 fmt.printfln("unknowm item, something wrong")
@@ -282,4 +278,42 @@ defer_delete :: proc(game: Game) {
     defer rl.UnloadTexture(game.models["sword"].materials[0].maps[rl.MaterialMapIndex.ALBEDO].texture)
     defer rl.UnloadTexture(game.models["mirror"].materials[0].maps[rl.MaterialMapIndex.ALBEDO].texture)
 	defer rl.UnloadFont(game.ui.font)
+}
+
+make_mirror :: proc() -> Item_Game {
+    mirror := Item_Game{
+		id = 0,
+		grid_pos = {4, 4},
+		name = "mirror",
+	}
+	mirror_position_min: rl.Vector3 = grid_to_world_offset(mirror.grid_pos, 0)
+	mirror.world_pos = rl.Vector3{
+		mirror_position_min.x + 0.5, 
+		TILE_SIZE / 3.0, 
+		mirror_position_min.z + 0.5,
+	}
+	mirror.bounding_box = rl.BoundingBox{
+		mirror_position_min, 
+		mirror_position_min + rl.Vector3{0.5, 1, 0.5},
+	}
+    return mirror
+}
+
+make_sword :: proc() -> Item_Game {
+    sword := Item_Game{
+		id = 1,
+		grid_pos = {9, 13},
+		name = "sword",
+	}
+	sword_position_min: rl.Vector3 = grid_to_world_offset(sword.grid_pos, 0)
+	sword.world_pos = rl.Vector3{
+		sword_position_min.x + 0.5, 
+		TILE_SIZE / 3.0, 
+		sword_position_min.z + 0.5,
+	}
+	sword.bounding_box = rl.BoundingBox{
+		sword_position_min, 
+		sword_position_min + rl.Vector3{1, 1, 1},
+	}
+    return sword
 }
