@@ -354,18 +354,22 @@ main :: proc() {
 	// rl.PlayMusicStream(game.steps_music)
 	// rl.SetMusicVolume(game.steps_music, 0.25)
 
+	phase_result: bool = false
+
 	for !rl.WindowShouldClose() {
 
 		if game.state == .BOSS {
 			rl.UpdateMusicStream(game.background_music)
 			game.boss_duration -= rl.GetFrameTime()
-			if game.boss_duration  >= 0 {
-				update_fight(&game, &enemy)
-				draw_fight(game)
-			} else {
+			fmt.printfln("boss duration: %v", game.boss_duration)
+			phase_result = update_fight(&game, &enemy)
+			fmt.printfln("phase result: %v", phase_result)
+			draw_fight(game)
+			if phase_result || game.boss_duration <= 0{
 				restart(&game, &enemy)
 				game.state = .RUN
-				game.boss_duration = 5.0 // initial value
+				game.boss_duration = 3.0 // initial value
+				fmt.printfln("after reset, boss duration: %v", game.boss_duration)
 			}
 		} else if game.state == .WON {
 			update_button(&game.ui.restart_button_win)

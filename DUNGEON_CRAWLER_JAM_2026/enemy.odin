@@ -185,12 +185,19 @@ draw_enemy_world :: proc(enemy: Enemy, game: Game) {
     start_pos := rl.Vector3{enemy.position[0], 0.0 ,enemy.position[2]}
     end_pos := rl.Vector3{enemy.position[0], 0.01 ,enemy.position[2]}
     // detection area is 1 to 3 units 3D world
-    rl.DrawCylinderEx(
-        start_pos,
-         end_pos, 
-         1, 
-         3, 
-         20, 
-         rl.Color{255, 0, 0, 100} if enemy.state == .CHASE else rl.Color{0, 255, 0, 100},
-    )
+    // rl.DrawCylinderEx(
+    //     start_pos,
+    //      end_pos, 
+    //      2.19, 
+    //      2.2, 
+    //      10, 
+    //      rl.Color{255, 0, 0, 100} if enemy.state == .CHASE else rl.Color{0, 255, 0, 100},
+    // )
+    r1 := rl.Vector3{enemy.position[0], 0.1 ,enemy.position[2]}
+    rl.DrawCircle3D(
+        r1, 
+        3.0, 
+        rl.Vector3{1, 0, 0}, 
+        90, 
+        rl.Color{255, 0, 0, 100} if enemy.state == .CHASE else rl.Color{0, 255, 0, 100})
 }

@@ -19,7 +19,7 @@ Boss :: struct {
     heart_textures: [5]rl.Texture,
 }
 
-update_fight :: proc(game: ^Game, enemy: ^Enemy) {
+update_fight :: proc(game: ^Game, enemy: ^Enemy) -> bool {
 	has_played: bool = false
 	if !has_played{
 		factor_sword: f32 = 1.5 if game.ui.sword.state == .EQUIPPED else 1.0
@@ -34,7 +34,6 @@ update_fight :: proc(game: ^Game, enemy: ^Enemy) {
 					if game.boss.hp <= 0 {
 						game.state = .WON
 					}
-					break
 				} else if idx == 1 {
 					// torse
 					game.boss.hp -= (10*factor_sword)
@@ -44,7 +43,6 @@ update_fight :: proc(game: ^Game, enemy: ^Enemy) {
 					if game.boss.hp <= 0 {
 						game.state = .WON
 					}
-					break
 				} else if idx == 2 {
 					// leg
 					game.boss.hp -= (5*factor_sword)
@@ -54,9 +52,9 @@ update_fight :: proc(game: ^Game, enemy: ^Enemy) {
 					if game.boss.hp <= 0 {
 						game.state = .WON
 					}
-					break
 				}
 			}
         }
     }
+	return has_played
 }

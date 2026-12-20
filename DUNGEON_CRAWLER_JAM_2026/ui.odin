@@ -385,6 +385,15 @@ draw_fight :: proc(game: Game) {
     // for hb in game.boss.hit_boxes{
     //     rl.DrawRectangleLinesEx(hb, 2, rl.RED)
     // }
+    // if (game.boss_duration>=2.5 && game.boss_duration<3) || (game.boss_duration>=1 && game.boss_duration<1.5) {
+    //     rl.DrawRectangleLinesEx(game.boss.hit_boxes[0], 2, rl.Color{52, 104, 86, 255})
+    // }
+    // if (game.boss_duration>=2 && game.boss_duration<2.5) || (game.boss_duration>=0.5 && game.boss_duration<1.){
+    //     rl.DrawRectangleLinesEx(game.boss.hit_boxes[1], 2, rl.Color{52, 104, 86, 255})
+    // }
+    // if (game.boss_duration>=1.5 && game.boss_duration<2) || (game.boss_duration>=0 && game.boss_duration<0.5){
+    //     rl.DrawRectangleLinesEx(game.boss.hit_boxes[2], 2, rl.Color{52, 104, 86, 255})
+    // }
     if game.boss_duration>=2 && game.boss_duration<3{
         rl.DrawRectangleLinesEx(game.boss.hit_boxes[0], 2, rl.Color{52, 104, 86, 255})
     }
