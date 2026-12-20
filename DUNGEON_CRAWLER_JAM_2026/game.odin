@@ -68,6 +68,9 @@ Game :: struct {
     state: Game_State,
     boss: Boss,
     boss_duration: f32,
+    background_music: rl.Music,
+    steps_music: rl.Music,
+    pickup_music: rl.Music,
 }
 
 load_and_make_model :: proc(path: string, dim: rl.Vector3) -> rl.Model {
@@ -117,24 +120,6 @@ find_door_tile :: proc(m: Dungeon_Data) -> [2]i32 {
 
 update_game :: proc(game: ^Game) {
     dt := rl.GetFrameTime()
-    // handling level switching: test
-    if rl.IsKeyPressed(.SPACE) && game.player.next_tile == 2{
-        if game.current_map_id == 0{
-            game.current_map_id = 1
-        } else {
-            game.current_map_id = 0
-        }
-        game.current_map = game.maps.data[game.current_map_id]
-        current_door := find_door_tile(game.current_map)
-        fmt.printfln("current door location: %v", current_door)
-        game.player.grid_pos = {current_door[1], current_door[0]}
-        // game.player.facing = 2
-        // game.player.target_yaw -= math.PI
-
-        // need to spawn at the position of the door of the previous level 
-        // + 1 tile in the forward direction
-        // this is assuming there's only 1 door / level
-    }
 
     // 1. Handle Turn Input (90-degree increments)
     if rl.IsKeyPressed(.Q) || rl.IsKeyPressed(.LEFT) {
@@ -170,6 +155,7 @@ update_game :: proc(game: ^Game) {
         }
         // get next tile_id
         game.player.next_tile = get_tile_id(game^, next_x, next_z)
+        // rl.UpdateMusicStream(game.steps_music)
     }
 
     // 3. Smoothly Interpolate Visuals to Match Logical Grid State

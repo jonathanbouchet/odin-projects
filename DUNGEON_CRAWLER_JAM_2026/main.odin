@@ -106,6 +106,8 @@ main :: proc() {
 	rl.InitWindow(WIDTH_FULL, HEIGHT_FULL, "dungeon crawler jam 2026: ThEGGeus")
 	defer rl.CloseWindow()
 	rl.SetTargetFPS(60)
+	rl.InitAudioDevice()
+	defer rl.CloseAudioDevice()
 
 	map_data: Map_Data
     data, success := os.read_entire_file("maps_20x20.json", context.temp_allocator)
@@ -266,8 +268,12 @@ main :: proc() {
 		player = p,
 		shader = rl.LoadShader("assets/shaders/basic.vs", "assets/shaders/basic.fs"),
 		ui = ui_main,
-		state = .INTRO,
+		state = .INIT,
 		boss_duration = 3.0,
+		background_music = rl.LoadMusicStream("assets/sounds/background.wav"),
+		steps_music = rl.LoadMusicStream("assets/sounds/footstep_stone_01.ogg"),
+		pickup_music = rl.LoadMusicStream("assets/sounds/pickup.ogg"),
+
 	}
 	
 	game.current_map_id = 0
@@ -343,9 +349,15 @@ main :: proc() {
 	enemy.path = waypoints_data
 	enemy.waypoint_id = &waypoint_id
 
+	rl.PlayMusicStream(game.background_music)
+	rl.SetMusicVolume(game.background_music, 0.15)
+	// rl.PlayMusicStream(game.steps_music)
+	// rl.SetMusicVolume(game.steps_music, 0.25)
+
 	for !rl.WindowShouldClose() {
 
 		if game.state == .BOSS {
+			rl.UpdateMusicStream(game.background_music)
 			game.boss_duration -= rl.GetFrameTime()
 			if game.boss_duration  >= 0 {
 				update_fight(&game, &enemy)
@@ -375,6 +387,7 @@ main :: proc() {
 				restart(&game, &enemy)
 			}
 		} else if game.state == .INIT{
+			rl.UpdateMusicStream(game.background_music)
 			update_button(&game.ui.story_button)
 			draw_init(game) // title screen
 			if game.ui.story_button.state == .PRESSED{
@@ -382,6 +395,7 @@ main :: proc() {
 				game.state = .INTRO
 			}
 		} else if game.state == .INTRO{
+			rl.UpdateMusicStream(game.background_music)
 			update_button(&game.ui.start_button)
 			draw_story(game) // intro story
 			if game.ui.start_button.state == .PRESSED{
@@ -401,6 +415,7 @@ main :: proc() {
 			}
 		} else if game.state == .RUN {
 			// update game input
+			rl.UpdateMusicStream(game.background_music)
 			update_game(&game)
 			update_enemy(&enemy, &game)
 			update_collision(&game)

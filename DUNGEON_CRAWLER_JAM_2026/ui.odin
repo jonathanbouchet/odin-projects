@@ -154,9 +154,13 @@ draw_ui :: proc(game: Game, waypoints: [dynamic][2]i32, enemy: Enemy) {
     player_hp_str := strings.clone_to_cstring(fmt.tprintf("HP\t%v", i32(game.player.hp)))
     defer delete(player_hp_str)
     player_hp_str_pos := rl.Vector2{WIDTH + UI_TEXT_X_OFFSET, UI_TEXT_Y_HP}
-    font_size: f32 = 20
+    boss_hp_str := strings.clone_to_cstring(fmt.tprintf("BOSS\t%v", i32(game.boss.hp)))
+    defer delete(boss_hp_str)
+    boss_hp_str_pos := rl.Vector2{WIDTH + UI_TEXT_X_OFFSET, UI_TEXT_Y_HP + 20}
+    font_size: f32 = 15
     spacing: f32 = 1
     rl.DrawTextEx(game.ui.font, player_hp_str, player_hp_str_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
+    rl.DrawTextEx(game.ui.font, boss_hp_str, boss_hp_str_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
 
     // draw player icon
     player_current_texture: rl.Texture
@@ -225,12 +229,14 @@ draw_story :: proc(game: Game){
     game_str_4 := strings.clone_to_cstring(fmt.tprint("Enter his maze, avoid the medusas that will"))
     game_str_5 := strings.clone_to_cstring(fmt.tprint("transform you into stone if detected, "))
     game_str_6 := strings.clone_to_cstring(fmt.tprint("and killed the half-man, half-bull"))
+    game_str_7 := strings.clone_to_cstring(fmt.tprint("CONTROLS movement: WASD, camera: arrow keys"))
     game_str1_pos := rl.Vector2{20, 10}
     game_str2_pos := rl.Vector2{60, 30}
     game_str3_pos := rl.Vector2{5, 50}
     game_str4_pos := rl.Vector2{20, 70}
     game_str5_pos := rl.Vector2{60, 90}
     game_str6_pos := rl.Vector2{70, 110}
+    game_str7_pos := rl.Vector2{10, 200}
     font_size: f32 = 15
     spacing: f32 = 1
     defer delete(game_str_1)
@@ -239,12 +245,14 @@ draw_story :: proc(game: Game){
     defer delete(game_str_4)
     defer delete(game_str_5)
     defer delete(game_str_6)
+    defer delete(game_str_7)
     rl.DrawTextEx(game.ui.font, game_str_1, game_str1_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
     rl.DrawTextEx(game.ui.font, game_str_2, game_str2_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
     rl.DrawTextEx(game.ui.font, game_str_3, game_str3_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
     rl.DrawTextEx(game.ui.font, game_str_4, game_str4_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
     rl.DrawTextEx(game.ui.font, game_str_5, game_str5_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
     rl.DrawTextEx(game.ui.font, game_str_6, game_str6_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
+    rl.DrawTextEx(game.ui.font, game_str_7, game_str7_pos, font_size, spacing, rl.Color{224, 248, 208, 255})
     draw_button(game.ui.start_button, game)
     rl.EndDrawing()
 }
