@@ -350,13 +350,14 @@ main :: proc() {
 	enemy.waypoint_id = &waypoint_id
 
 	rl.PlayMusicStream(game.background_music)
-	rl.SetMusicVolume(game.background_music, 0.15)
+	rl.SetMusicVolume(game.background_music, 0.25)
 	// rl.PlayMusicStream(game.steps_music)
 	// rl.SetMusicVolume(game.steps_music, 0.25)
 
 	phase_result: bool = false
 
 	for !rl.WindowShouldClose() {
+		dt := rl.GetFrameTime()
 
 		if game.state == .BOSS {
 			rl.UpdateMusicStream(game.background_music)
@@ -430,7 +431,7 @@ main :: proc() {
 			rl.BeginMode3D(game.camera)
 			draw_level(game)
 			draw_enemy_world(enemy, game)
-			draw_items(game)
+			draw_items(game, dt)
 			rl.EndMode3D()
 			rl.EndTextureMode()
 
