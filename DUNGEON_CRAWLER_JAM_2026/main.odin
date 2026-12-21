@@ -102,7 +102,7 @@ main :: proc() {
         mem.tracking_allocator_destroy(&tracking)
     }
 
-	rl.SetConfigFlags({.MSAA_4X_HINT, .VSYNC_HINT, .WINDOW_HIGHDPI})
+	// rl.SetConfigFlags({.MSAA_4X_HINT, .VSYNC_HINT, .WINDOW_HIGHDPI})
 	rl.InitWindow(WIDTH_FULL, HEIGHT_FULL, "dungeon crawler jam 2026: ThEGGeus")
 	defer rl.CloseWindow()
 	rl.SetTargetFPS(60)
@@ -262,7 +262,7 @@ main :: proc() {
 
 	game:= Game{
 		maps = map_data,
-		debug = true,
+		debug = false,
 		tile_debug = false,
 		view = rl.LoadRenderTexture(i32(WIDTH), i32(HEIGHT)), // game window
 		player = p,
@@ -368,9 +368,14 @@ main :: proc() {
 			draw_fight(game)
 			if phase_result || game.boss_duration <= 0{
 				restart(&game, &enemy)
-				game.state = .RUN
+				// game.state = .RUN
 				game.boss_duration = 3.0 // initial value
 				fmt.printfln("after reset, boss duration: %v", game.boss_duration)
+				if game.state == .WON{
+				}
+				else {
+					game.state = .RUN
+				}
 			}
 		} else if game.state == .WON {
 			update_button(&game.ui.restart_button_win)

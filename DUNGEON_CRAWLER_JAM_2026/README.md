@@ -89,7 +89,69 @@ Engage in Minoataur's maze lair, avoud the `medusas` that will transform you int
 
 <img src="v2.png" width="200">
 
-### DO NOT DELETE
+## 2026-12-20, Final day
+- game has been submitted to the JAM and posted on [itch](https://jonathanbouchet.itch.io/theggeus)
+
+<img src="theggeus_tittle_screen.png" width="200">
+<img src="theggeus_instruction_screen.png" width="200">
+<img src="theggeus_exploration.png" width="200">
+<img src="theggeus_boss_fight.png" width="200">
+
+### Final Features
+
+- title, hints, won, last, game play and boss fight screens
+- only 1 enemy patrolling
+- 2 items to pickup
+- boss fight: it consists of a 3second window where the player has to click a part of the boss:
+    - head -> 15 pts, torso -> 10, legs -> 5 pts ; double if equipped with the sword
+    - there's a texture to represent the boss's health, that's updated according his health
+- at the lost screen, there's another screen to show hints if needed
+- added background music and item pickup
+
+### Comments - Post-mortem
+
+- need to schedule a full-day in a JAM for building the WASM. Once again, several issues happened:
+    - refactoring multiple files into a single one
+    - just do variables declaration outside the `init :: proc` then the assignment in the `init :: proc`
+    - remember: always remove the main `for !rl.WindowShouldClose() {`
+    - remove the defer delete: issue was in the original `main`, they will be deleted at the end of the script. In the single file, they only live for the time of the `init :: proc`. Meaning when `update :: proc` is run, all objects are deleted
+    - on itch: remember to match the screen resolution with the one defined in the build
+- improvements not done:
+    - randomize item locations, enemy path, player location
+    - add more sound clues
+    - boss fight: the boss should also has a turn. right now it's only a 3sec window for you to hit either the head, torso, or legs
+    - pixel art for title screen 
+- what went well: a `Game` state is actually really useful to test different part of the game. Mine was:
+
+```odin
+Game_State :: enum {
+    INIT,
+    INTRO,
+    HINT,
+    RUN,
+    BOSS,
+    WON,
+    END,
+}
+...
+game:= Game{
+		maps = map_data,
+		debug = false,
+		tile_debug = false,
+		view = rl.LoadRenderTexture(i32(WIDTH), i32(HEIGHT)), // game window
+		player = p,
+		shader = rl.LoadShader("assets/shaders/basic.vs", "assets/shaders/basic.fs"),
+		ui = ui_main,
+		state = .INIT, // <- easy to change on the fly to skip the other part of the game
+		boss_duration = 3.0,
+		background_music = rl.LoadMusicStream("assets/sounds/background.wav"),
+		steps_music = rl.LoadMusicStream("assets/sounds/footstep_stone_01.ogg"),
+		pickup_music = rl.LoadMusicStream("assets/sounds/pickup.ogg"),
+	}
+```
+
+
+## DO NOT DELETE
 
 I'm applying a `texture2D` on a mesh like this:
 

@@ -29,28 +29,34 @@ update_fight :: proc(game: ^Game, enemy: ^Enemy) -> bool {
 					// head
 					game.boss.hp -= (15*factor_sword)
 					has_played = true
-					game.state = .RUN
-					restart(game, enemy)
+					// game.state = .RUN
+					// restart(game, enemy)
 					if game.boss.hp <= 0 {
 						game.state = .WON
+						fmt.printfln("WON here")
+						break
 					}
 				} else if idx == 1 {
 					// torse
 					game.boss.hp -= (10*factor_sword)
 					has_played = true
-					game.state = .RUN
-					restart(game, enemy)
+					// game.state = .RUN
+					// restart(game, enemy)
 					if game.boss.hp <= 0 {
 						game.state = .WON
+						fmt.printfln("WON here")
+						break
 					}
 				} else if idx == 2 {
 					// leg
 					game.boss.hp -= (5*factor_sword)
 					has_played = true
-					game.state = .RUN
-					restart(game, enemy)
+					// game.state = .RUN
+					// restart(game, enemy)
 					if game.boss.hp <= 0 {
 						game.state = .WON
+						fmt.printfln("WON here")
+						break
 					}
 				}
 			}

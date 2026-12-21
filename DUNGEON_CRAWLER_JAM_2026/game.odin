@@ -238,8 +238,8 @@ draw_items :: proc(game: Game, dt: f32) {
     for &item in game.items {
         item.rotation += dt * item.rotation_speed
         rl.DrawModelEx(game.models[item.name], item.world_pos, rl.Vector3{0, 1, 0}, item.rotation, 0.75, rl.RAYWHITE)
-        center := (item.bounding_box.max + item.bounding_box.min) / 2
-        rl.DrawCubeWiresV(center, rl.Vector3{1.0, 1.0, 1.0}, rl.PINK)
+        // center := (item.bounding_box.max + item.bounding_box.min) / 2
+        // rl.DrawCubeWiresV(center, rl.Vector3{1.0, 1.0, 1.0}, rl.PINK)
     }
 }
 
