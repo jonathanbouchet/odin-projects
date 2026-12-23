@@ -7,8 +7,8 @@ import "core:fmt"
 import "core:strings"
 import rl "vendor:raylib"
 
-WIDTH :: 600
-HEIGHT :: 600
+WIDTH :: 800
+HEIGHT :: 800
 FPS :: 60
 // BACKGROUND :: rl.Color{0, 0, 28, 255}
 BACKGROUND :: rl.Color{20, 20, 20, 255}
@@ -70,7 +70,7 @@ Sprite_Model :: struct {
     scale: f32,
 }
 
-draw_debug :: proc() {
+draw_debug :: proc(scale_factor: f32, spread_factor: f32) {
     /*
     various "debug" utils:
     - draw the FPS number
@@ -78,7 +78,10 @@ draw_debug :: proc() {
     */
 	fps_str := strings.clone_to_cstring(fmt.tprintf("FPS: %v", rl.GetFPS()))
     defer delete(fps_str)
+    current_params_str := strings.clone_to_cstring(fmt.tprintf("SCALE: %v, SPREAD(px): %v", scale_factor, spread_factor))
+    defer delete(current_params_str)
 	rl.DrawText(fps_str, 0, 0, 20, GREEN)
+    rl.DrawText(current_params_str, 0, 20, 20, GREEN)
     rl.DrawLineV(rl.Vector2{0, HEIGHT/2}, {WIDTH, HEIGHT/2}, GREEN)
     rl.DrawLineV(rl.Vector2{WIDTH/2, 0}, {WIDTH/2, HEIGHT}, GREEN)
 }
@@ -136,21 +139,63 @@ main :: proc() {
     // defer unload_textures(&textures)
     // fmt.printfln("anim: %v", textures[:])
 
+    // sprite_model: Sprite_Model = {
+    //     texture = rl.LoadTexture("assets/van.png"),
+    //     num_frames = 20,
+    //     current_frame = 0,
+    //     frame_width = 14,
+    //     frame_height = 37,
+    //     rotation = 45.0,
+    //     rotation_speed = 90,
+    //     spread = 4.0,
+    //     scale = 4.0,
+    // }
+
     sprite_model: Sprite_Model = {
-        texture = rl.LoadTexture("assets/van.png"),
-        num_frames = 20,
+        texture = rl.LoadTexture("assets/wall_test_slicer_no_rotation.png"),
+        num_frames = 31,
         current_frame = 0,
-        frame_width = 14,
-        frame_height = 37,
+        frame_width = 32,
+        frame_height = 32,
         rotation = 45.0,
         rotation_speed = 90,
         spread = 4.0,
         scale = 4.0,
     }
 
+    // sprite_model: Sprite_Model = {
+    //     texture = rl.LoadTexture("assets/character_idle_slicer.png"),
+    //     num_frames = 29,
+    //     current_frame = 0,
+    //     frame_width = 110,
+    //     frame_height = 96,
+    //     rotation = 45.0,
+    //     rotation_speed = 90,
+    //     spread = 4.0,
+    //     scale = 4.0,
+    // }
+
     sprite_model.position = rl.Vector2{
-        WIDTH/2, 
-        HEIGHT/2}
+        WIDTH/4, 
+        HEIGHT/2
+    }
+
+    tree_model: Sprite_Model = {
+        texture = rl.LoadTexture("assets/blue_tree.png"),
+        num_frames = 43,
+        current_frame = 0,
+        frame_width = 36,
+        frame_height = 36,
+        rotation = 45.0,
+        rotation_speed = 45,
+        spread = 1.0,
+        scale = 1.0,
+    }
+
+    tree_model.position = rl.Vector2{
+        3*WIDTH/4, 
+        HEIGHT/2
+    }
 
     spread_factor: f32 = 1.0
     scale_factor: f32 = 1.0
@@ -159,6 +204,7 @@ main :: proc() {
         // update
         dt := rl.GetFrameTime()
         sprite_model.rotation += dt * sprite_model.rotation_speed
+        tree_model.rotation -= dt * tree_model.rotation_speed
 
         rl.GuiSlider(
             rl.Rectangle{120, 50, 80, 10},
@@ -222,7 +268,24 @@ main :: proc() {
             origin := rl.Vector2{ dest_rect.width/2, dest_rect.height/2 }
             rl.DrawTexturePro(sprite_model.texture, src_rect, dest_rect, origin, sprite_model.rotation, rl.RAYWHITE)
         }
-        draw_debug()
+        // tree model
+        for idx := tree_model.num_frames; idx > 0; idx -= 1 {
+            src_rect := rl.Rectangle{
+                0,
+                f32(idx-1) * tree_model.frame_height,
+                tree_model.frame_width,
+                tree_model.frame_height,
+            }
+            dest_rect := rl.Rectangle{
+                tree_model.position.x,
+                tree_model.position.y + f32(idx) * spread_factor, 
+                tree_model.frame_width * scale_factor,
+                tree_model.frame_height * scale_factor,
+            }
+            origin := rl.Vector2{ dest_rect.width/2, dest_rect.height/2 }
+            rl.DrawTexturePro(tree_model.texture, src_rect, dest_rect, origin, tree_model.rotation, rl.RAYWHITE)
+        }
+        draw_debug(scale_factor, spread_factor)
         rl.EndDrawing()
     }
     rl.CloseWindow()
