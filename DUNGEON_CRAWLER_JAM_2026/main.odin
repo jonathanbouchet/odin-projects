@@ -273,7 +273,6 @@ main :: proc() {
 		background_music = rl.LoadMusicStream("assets/sounds/background.wav"),
 		steps_music = rl.LoadMusicStream("assets/sounds/footstep_stone_01.ogg"),
 		pickup_music = rl.LoadMusicStream("assets/sounds/pickup.ogg"),
-
 	}
 	
 	game.current_map_id = 0
