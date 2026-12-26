@@ -10,7 +10,6 @@ HEIGHT :: 600
 FPS :: 60
 BLACK :: rl.Color{20, 20, 20, 255}
 BLUE :: rl.Color{0, 0, 28, 255}
-BACKGROUND :: rl.Color{33, 191, 143, 255}
 GREEN :: rl.Color{57, 255, 20, 255}
 POINT_COUNT :: 50
 ROAD_HALF_WIDTH :: 32 // -> 64px/2
@@ -81,6 +80,8 @@ main :: proc() {
     shader := rl.LoadShader("", "assets/shaders/bloom.fs")
     defer rl.UnloadShader(shader)
     render_texture := rl.LoadRenderTexture(rl.GetScreenWidth(), rl.GetScreenHeight())
+    font := rl.LoadFont("assets/fonts/ARCADECLASSIC.TTF")
+    defer rl.UnloadFont(font)
 
     // loading game entity assets
     tile_texture := rl.LoadTexture("assets/textures/road_tile_64x64.png")
@@ -121,13 +122,18 @@ main :: proc() {
 
     // UI
     start_button := Button{
-        position = [2]f32{160.0, 150.0}, 
+        position = [2]f32{250.0, 300.0}, 
         text = "START",
-        font_size = 20.0,
-        spacing = 2.0,
-        text_color = rl.Color{224, 248, 208, 255},
-        text_color_hover = rl.Color{52, 104, 86, 255},
+        font_size = 40.0,
+        spacing = 1.0,
+        text_color = rl.RAYWHITE,
+        text_color_hover = BLUE,
         state = .ACTIVE,
+    }
+
+    ui := Ui_Main {
+        start_button = start_button,
+        font = font,
     }
 
     // bind entities to game
@@ -135,7 +141,8 @@ main :: proc() {
         title = "Tiny Car",
         car = car,
         track = track,
-        state = .RUN,
+        ui = ui,
+        state = .TITLE,
         render_texture = render_texture,
         shader = shader,
         debug = true,
@@ -147,7 +154,6 @@ main :: proc() {
         if game.debug {
             draw_debug()
         }
-        rl.EndDrawing()
     }
     rl.CloseWindow()
 }

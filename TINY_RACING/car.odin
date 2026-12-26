@@ -1,7 +1,7 @@
 package main
 
 import "core:math"
-import "core:fmt"
+// import "core:fmt"
 import rl "vendor:raylib"
 
 Orientation :: enum {

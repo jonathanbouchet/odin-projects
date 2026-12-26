@@ -24,6 +24,7 @@ Button :: struct {
 
 Ui_Main :: struct {
     buttons: [dynamic]Button,
+    start_button: Button,
     font: rl.Font,
 }
 
@@ -53,13 +54,30 @@ update_button :: proc(b: ^Button) {
     }
 }
 
-draw_button :: proc(b: Button, game: Game) {
+draw_button :: proc(game: ^Game) {
     rl.DrawTextEx(
         game.ui.font, 
-        b.text, 
-        rl.Vector2{b.position[0], b.position[1]}, 
-        b.font_size, 
-        b.spacing,
-        b.current_color,
+        game.ui.start_button.text, 
+        rl.Vector2{game.ui.start_button.position[0], game.ui.start_button.position[1]}, 
+        game.ui.start_button.font_size, 
+        game.ui.start_button.spacing,
+        game.ui.start_button.current_color,
     )
+}
+
+draw_title :: proc(game: ^Game){
+    rl.BeginDrawing()
+    rl.ClearBackground(BLACK)
+    game_title_str := strings.clone_to_cstring(fmt.tprint("TINY RACERS"))
+    game_title_pos := rl.Vector2{100, 200}
+    font_size: f32 = 80
+    spacing: f32 = 1
+    defer delete(game_title_str)
+    rl.DrawTextEx(game.ui.font, game_title_str, game_title_pos, font_size, spacing, rl.RAYWHITE)
+    draw_button(game)
+    rl.EndDrawing()
+}
+
+draw_settings :: proc(game: ^Game) {
+    
 }
