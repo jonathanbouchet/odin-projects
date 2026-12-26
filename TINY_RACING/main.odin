@@ -14,7 +14,7 @@ BLUE :: rl.Color{0, 0, 28, 255}
 BACKGROUND :: rl.Color{33, 191, 143, 255}
 GREEN :: rl.Color{57, 255, 20, 255}
 POINT_COUNT :: 50
-ROAD_HALF_WIDTH :: 50
+ROAD_HALF_WIDTH :: 32 // -> 64px/2
 
 draw_debug :: proc() {
     /*
@@ -75,11 +75,16 @@ main :: proc() {
     }
 
     rl.SetConfigFlags({.MSAA_4X_HINT, .VSYNC_HINT, .WINDOW_HIGHDPI})
-    rl.InitWindow(WIDTH, HEIGHT, "character animation")
+    rl.InitWindow(WIDTH, HEIGHT, "tiny car")
     rl.SetTargetFPS(FPS)
 
-    texture := rl.LoadTexture("road.png")
+    shader := rl.LoadShader("", "pixelizer.fs")
+    defer rl.UnloadShader(shader)
+    target1 := rl.LoadRenderTexture(rl.GetScreenWidth(), rl.GetScreenHeight())
+
+    texture := rl.LoadTexture("road_tile_64x64.png")
     track: Track = generate_track()
+    track.textureId = texture.id
 
     model: Sprite_Model = {
         texture = rl.LoadTexture("YellowCar.png"),
@@ -114,25 +119,33 @@ main :: proc() {
         update_car(&car, dt)
 
         rl.BeginDrawing()
-        rl.ClearBackground(BLACK)
+        rl.BeginTextureMode(target1)
 
-        for i in 0..<POINT_COUNT {
-            next := (i + 1) % POINT_COUNT
+            rl.ClearBackground(BLACK)
+            draw_track(track)
 
-            rlgl.SetTexture(texture.id)
-            rlgl.Begin(rlgl.QUADS)
-            rlgl.Color4ub(255, 255, 255, 255)
-            // UVs mapping
-            rlgl.TexCoord2f(0.0, 0.0); rlgl.Vertex2f(track.left[i].x, track.left[i].y)
-            rlgl.TexCoord2f(0.0, 1.0); rlgl.Vertex2f(track.left[next].x, track.left[next].y)
-            rlgl.TexCoord2f(1.0, 1.0); rlgl.Vertex2f(track.right[next].x, track.right[next].y)
-            rlgl.TexCoord2f(1.0, 0.0); rlgl.Vertex2f(track.right[i].x, track.right[i].y)
+            draw_car(car, true)
+        rl.EndTextureMode()
 
-            rlgl.End()
-            rlgl.SetTexture(0)
-        }
+        rl.BeginShaderMode(shader)
+        rl.DrawTextureRec(target1.texture, rl.Rectangle{0,0, 600, -600}, rl.Vector2{0, 0},rl.WHITE)
+        rl.EndShaderMode()
+        // for i in 0..<POINT_COUNT {
+        //     next := (i + 1) % POINT_COUNT
 
-        draw_car(car, true)
+        //     rlgl.SetTexture(texture.id)
+        //     rlgl.Begin(rlgl.QUADS)
+        //     rlgl.Color4ub(255, 255, 255, 255)
+        //     // UVs mapping
+        //     rlgl.TexCoord2f(0.0, 0.0); rlgl.Vertex2f(track.left[i].x, track.left[i].y)
+        //     rlgl.TexCoord2f(0.0, 1.0); rlgl.Vertex2f(track.left[next].x, track.left[next].y)
+        //     rlgl.TexCoord2f(1.0, 1.0); rlgl.Vertex2f(track.right[next].x, track.right[next].y)
+        //     rlgl.TexCoord2f(1.0, 0.0); rlgl.Vertex2f(track.right[i].x, track.right[i].y)
+
+        //     rlgl.End()
+        //     rlgl.SetTexture(0)
+        // }
+        // draw_car(car, true)
 
         draw_debug()
         rl.EndDrawing()

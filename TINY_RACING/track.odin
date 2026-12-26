@@ -3,8 +3,10 @@ package main
 import "core:fmt"
 import "core:math"
 import rl "vendor:raylib"
+import rlgl "vendor:raylib/rlgl"
 
 Track :: struct {
+    textureId: u32,
     centerline: [POINT_COUNT][2]f32,
     left:  [POINT_COUNT]rl.Vector2,
     right: [POINT_COUNT]rl.Vector2,
@@ -42,7 +44,7 @@ generate_track :: proc() -> Track {
         dy := t.centerline[next].y - t.centerline[prev].y
 
         length := math.sqrt_f32(dx*dx + dy*dy)
-        fmt.printfln("length :%v", length)
+        // fmt.printfln("length :%v", length)
 
         nx := -dy / length
         ny :=  dx / length
@@ -57,4 +59,22 @@ generate_track :: proc() -> Track {
         }
     }
     return t
+}
+
+draw_track :: proc(track: Track) {
+    for i in 0..<POINT_COUNT {
+        next := (i + 1) % POINT_COUNT
+
+        rlgl.SetTexture(track.textureId)
+        rlgl.Begin(rlgl.QUADS)
+        rlgl.Color4ub(255, 255, 255, 255)
+        // UVs mapping
+        rlgl.TexCoord2f(0.0, 0.0); rlgl.Vertex2f(track.left[i].x, track.left[i].y)
+        rlgl.TexCoord2f(0.0, 1.0); rlgl.Vertex2f(track.left[next].x, track.left[next].y)
+        rlgl.TexCoord2f(1.0, 1.0); rlgl.Vertex2f(track.right[next].x, track.right[next].y)
+        rlgl.TexCoord2f(1.0, 0.0); rlgl.Vertex2f(track.right[i].x, track.right[i].y)
+
+        rlgl.End()
+        rlgl.SetTexture(0)
+    }
 }
