@@ -4,7 +4,6 @@ import "core:mem"
 import "core:fmt"
 import "core:strings"
 import rl "vendor:raylib"
-import rlgl "vendor:raylib/rlgl"
 
 WIDTH :: 600
 HEIGHT :: 600
@@ -78,16 +77,23 @@ main :: proc() {
     rl.InitWindow(WIDTH, HEIGHT, "tiny car")
     rl.SetTargetFPS(FPS)
 
-    shader := rl.LoadShader("", "pixelizer.fs")
+    // loading main assets
+    shader := rl.LoadShader("", "assets/shaders/bloom.fs")
     defer rl.UnloadShader(shader)
-    target1 := rl.LoadRenderTexture(rl.GetScreenWidth(), rl.GetScreenHeight())
+    render_texture := rl.LoadRenderTexture(rl.GetScreenWidth(), rl.GetScreenHeight())
 
-    texture := rl.LoadTexture("road_tile_64x64.png")
+    // loading game entity assets
+    tile_texture := rl.LoadTexture("assets/textures/road_tile_64x64.png")
+    defer rl.UnloadTexture(tile_texture)
+    car_texture := rl.LoadTexture("assets/textures/YellowCar.png")
+    defer rl.UnloadTexture(car_texture)
+
+    // create entity
     track: Track = generate_track()
-    track.textureId = texture.id
+    track.textureId = tile_texture.id
 
     model: Sprite_Model = {
-        texture = rl.LoadTexture("YellowCar.png"),
+        texture = car_texture,
         num_frames = 8,
         current_frame = 0,
         frame_width = 16,
@@ -113,41 +119,34 @@ main :: proc() {
         model = model,
     }
 
+    // UI
+    start_button := Button{
+        position = [2]f32{160.0, 150.0}, 
+        text = "START",
+        font_size = 20.0,
+        spacing = 2.0,
+        text_color = rl.Color{224, 248, 208, 255},
+        text_color_hover = rl.Color{52, 104, 86, 255},
+        state = .ACTIVE,
+    }
+
+    // bind entities to game
+    game := Game{
+        title = "Tiny Car",
+        car = car,
+        track = track,
+        state = .RUN,
+        render_texture = render_texture,
+        shader = shader,
+        debug = true,
+    }
+
     for !rl.WindowShouldClose() {
         // update
-        dt := rl.GetFrameTime()
-        update_car(&car, dt)
-
-        rl.BeginDrawing()
-        rl.BeginTextureMode(target1)
-
-            rl.ClearBackground(BLACK)
-            draw_track(track)
-
-            draw_car(car, true)
-        rl.EndTextureMode()
-
-        rl.BeginShaderMode(shader)
-        rl.DrawTextureRec(target1.texture, rl.Rectangle{0,0, 600, -600}, rl.Vector2{0, 0},rl.WHITE)
-        rl.EndShaderMode()
-        // for i in 0..<POINT_COUNT {
-        //     next := (i + 1) % POINT_COUNT
-
-        //     rlgl.SetTexture(texture.id)
-        //     rlgl.Begin(rlgl.QUADS)
-        //     rlgl.Color4ub(255, 255, 255, 255)
-        //     // UVs mapping
-        //     rlgl.TexCoord2f(0.0, 0.0); rlgl.Vertex2f(track.left[i].x, track.left[i].y)
-        //     rlgl.TexCoord2f(0.0, 1.0); rlgl.Vertex2f(track.left[next].x, track.left[next].y)
-        //     rlgl.TexCoord2f(1.0, 1.0); rlgl.Vertex2f(track.right[next].x, track.right[next].y)
-        //     rlgl.TexCoord2f(1.0, 0.0); rlgl.Vertex2f(track.right[i].x, track.right[i].y)
-
-        //     rlgl.End()
-        //     rlgl.SetTexture(0)
-        // }
-        // draw_car(car, true)
-
-        draw_debug()
+        update_state(&game)
+        if game.debug {
+            draw_debug()
+        }
         rl.EndDrawing()
     }
     rl.CloseWindow()

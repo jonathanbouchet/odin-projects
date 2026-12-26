@@ -1,0 +1,67 @@
+package main
+
+import "core:fmt"
+import rl "vendor:raylib"
+
+// define the states of the game
+Game_State :: enum {
+    TITLE,    // common
+    SETTINGS, // common
+    RUN,      // common
+    WON,      // specific
+    LOSE,     // specific
+    END,      // common
+    RESTART,  // common
+}
+
+Game :: struct {
+    title: string,
+    car: Car,          // specific entity to that game
+    track: Track,      // specific entity to that game
+    state: Game_State, // common entity to that game
+    ui: Ui_Main,       // common entity to that game
+    render_texture: rl.RenderTexture2D, // specific entity to that game,
+    shader: rl.Shader, // specific to that game
+    debug: bool,       // common flag to that game
+}
+
+update_state :: proc(game: ^Game) {
+    #partial switch game.state {
+        case .TITLE:
+            draw_title(game)
+        case .SETTINGS:
+            draw_settings(game)
+        case .RUN:
+            update_game(game)
+            run_game(game)
+        case: // default case
+            fmt.printfln("no state")
+    }
+}
+
+draw_title :: proc(game: ^Game) {
+
+}
+
+draw_settings :: proc(game: ^Game) {
+    
+}
+
+update_game :: proc(game: ^Game) {
+    // update
+    dt := rl.GetFrameTime()
+    update_car(game, dt)
+}
+
+run_game :: proc(game: ^Game) {
+    rl.BeginDrawing()
+    rl.BeginTextureMode(game.render_texture)
+        rl.ClearBackground(BLACK)
+        draw_track(game.track)
+        draw_car(game, true)
+    rl.EndTextureMode()
+
+    rl.BeginShaderMode(game.shader)
+    rl.DrawTextureRec(game.render_texture.texture, rl.Rectangle{0,0, 600, -600}, rl.Vector2{0, 0},rl.WHITE)
+    rl.EndShaderMode()
+}
