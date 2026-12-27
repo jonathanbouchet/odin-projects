@@ -31,14 +31,39 @@ update_state :: proc(game: ^Game) {
             update_button(&game.ui.start_button)
             update_button(&game.ui.settings_button)
             draw_title(game)
+            // TO DO: refactoring using switch
             if game.ui.start_button.state == .PRESSED{
 				fmt.printfln("story button pressed: %v", game.ui.start_button)
                 fmt.printfln("settings button pressed: %v", game.ui.settings_button)
 				game.state = .RUN
+			} else if game.ui.settings_button.state == .PRESSED{
+				fmt.printfln("story button pressed: %v", game.ui.start_button)
+                fmt.printfln("settings button pressed: %v", game.ui.settings_button)
+				game.state = .SETTINGS
 			}
         case .SETTINGS:
+            update_button(&game.ui.settings_to_title_button)
             draw_settings(game)
+            if game.ui.settings_to_title_button.state == .PRESSED{
+				fmt.printfln("story button pressed: %v", game.ui.start_button)
+                fmt.printfln("settings button pressed: %v", game.ui.settings_button)
+				game.state = .TITLE
+                // reset buttons
+                // TO DO: refactoring
+                game.ui.start_button.state = .ACTIVE
+                game.ui.settings_button.state = .ACTIVE
+                game.ui.settings_to_title_button.state = .ACTIVE
+			}
         case .RUN:
+            // UI input
+            if rl.IsKeyPressed(.SPACE){
+                game.state = .TITLE
+                // reset buttons
+                // TO DO: refactoring
+                game.ui.start_button.state = .ACTIVE
+                game.ui.settings_button.state = .ACTIVE
+                game.ui.settings_to_title_button.state = .ACTIVE
+            }
             update_game(game)
             run_game(game)
         case: // default case

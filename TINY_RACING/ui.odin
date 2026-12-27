@@ -26,6 +26,7 @@ Ui_Main :: struct {
     buttons: [dynamic]Button,
     start_button: Button,
     settings_button: Button,
+    settings_to_title_button: Button,
     font: rl.Font,
 }
 
@@ -81,14 +82,18 @@ draw_title :: proc(game: ^Game){
 }
 
 draw_settings :: proc(game: ^Game) {
-    // rl.BeginDrawing()
-    // rl.ClearBackground(BLACK)
-    // game_title_str := strings.clone_to_cstring(fmt.tprint("TINY RACERS"))
-    // game_title_pos := rl.Vector2{100, 200}
-    // font_size: f32 = 80
-    // spacing: f32 = 1
-    // defer delete(game_title_str)
-    // rl.DrawTextEx(game.ui.font, game_title_str, game_title_pos, font_size, spacing, rl.RAYWHITE)
-    // draw_button(game)
-    // rl.EndDrawing()
+    rl.BeginDrawing()
+    rl.ClearBackground(BLACK)
+    music_volume := strings.clone_to_cstring(fmt.tprint("MUSIC"))
+    music_volume_pos := rl.Vector2{100, 200}
+    se_volume := strings.clone_to_cstring(fmt.tprint("SE"))
+    se_volume_pos := rl.Vector2{100, 250}
+    font_size: f32 = 80
+    spacing: f32 = 1
+    defer delete(music_volume)
+    defer delete(se_volume)
+    rl.DrawTextEx(game.ui.font, music_volume, music_volume_pos, font_size, spacing, rl.RAYWHITE)
+    rl.DrawTextEx(game.ui.font, se_volume, se_volume_pos, font_size, spacing, rl.RAYWHITE)
+    draw_button(&game.ui.settings_to_title_button, game^)
+    rl.EndDrawing()
 }

@@ -28,10 +28,13 @@ draw_debug :: proc(game: Game) {
     defer delete(start_button_str)
     settings_button_str := strings.clone_to_cstring(fmt.tprintf("SETTINGS BUTTON: %v", game.ui.settings_button.state))
     defer delete(settings_button_str)
+    settings_to_title_button_str := strings.clone_to_cstring(fmt.tprintf("BACK TITLE BUTTON: %v", game.ui.settings_to_title_button.state))
+    defer delete(settings_to_title_button_str)
 	rl.DrawText(fps_str, 0, 0, 10, GREEN)
     rl.DrawText(game_state_str, 0, 10, 10, GREEN)
     rl.DrawText(start_button_str, 0, 20, 10, GREEN)
-        rl.DrawText(settings_button_str, 0, 30, 10, GREEN)
+    rl.DrawText(settings_button_str, 0, 30, 10, GREEN)
+    rl.DrawText(settings_to_title_button_str, 0, 40, 10, GREEN)
     rl.DrawLineV(rl.Vector2{0, HEIGHT/2}, {WIDTH, HEIGHT/2}, GREEN)
     rl.DrawLineV(rl.Vector2{WIDTH/2, 0}, {WIDTH/2, HEIGHT}, GREEN)
 }
@@ -150,9 +153,20 @@ main :: proc() {
         state = .ACTIVE,
     }
 
+    settings_to_title_button := Button{
+        position = [2]f32{230.0, 350.0}, 
+        text = "BACK TO TITLE",
+        font_size = 40.0,
+        spacing = 1.0,
+        text_color = rl.RAYWHITE,
+        text_color_hover = BLUE,
+        state = .ACTIVE,
+    }
+
     ui := Ui_Main {
         start_button = start_button,
         settings_button = settings_button,
+        settings_to_title_button = settings_to_title_button,
         font = font,
     }
 
