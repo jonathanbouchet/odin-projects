@@ -16,13 +16,17 @@ Game_State :: enum {
 
 Game :: struct {
     title: string,
-    car: Car,          // specific entity to that game
-    track: Track,      // specific entity to that game
-    state: Game_State, // common entity to that game
-    ui: Ui_Main,       // common entity to that game
+    car: Car,                           // specific entity to that game
+    track: Track,                       // specific entity to that game
+    state: Game_State,                  // common entity to that game
+    ui: Ui_Main,                        // common entity to that game
     render_texture: rl.RenderTexture2D, // specific entity to that game,
-    shader: rl.Shader, // specific to that game
-    debug: bool,       // common flag to that game
+    shader: rl.Shader,                  // specific to that game
+    debug: bool,                        // common flag to that game
+    sound_effect: rl.Music,             // specific to that game
+    background_music: rl.Music,         // specific to that game
+    background_music_paused: bool,      // specific to that game
+    background_music_volume: i32,       // specific to that game
 }
 
 update_state :: proc(game: ^Game) {
@@ -42,7 +46,28 @@ update_state :: proc(game: ^Game) {
 				game.state = .SETTINGS
 			}
         case .SETTINGS:
+            // starts music for user level
+            if game.background_music_paused {
+                rl.ResumeMusicStream(game.background_music)
+                game.background_music_paused = false
+            } else {
+                 rl.UpdateMusicStream(game.background_music)
+            }
             update_button(&game.ui.settings_to_title_button)
+            update_button(&game.ui.settings_music_volume_neg)
+            update_button(&game.ui.settings_music_volume_pos)
+            if game.ui.settings_music_volume_pos.state == .PRESSED{
+                game.background_music_volume += 1
+                rl.SetMusicVolume(game.background_music, f32(game.background_music_volume) / 10.0)
+                // reset button for keep increasing
+                game.ui.settings_music_volume_pos.state = .ACTIVE
+            }
+            if game.ui.settings_music_volume_neg.state == .PRESSED{
+                game.background_music_volume -= 1
+                rl.SetMusicVolume(game.background_music, f32(game.background_music_volume)/ 10.0)
+                // reset button for keep decreasing
+                game.ui.settings_music_volume_neg.state = .ACTIVE
+            }
             draw_settings(game)
             if game.ui.settings_to_title_button.state == .PRESSED{
 				fmt.printfln("story button pressed: %v", game.ui.start_button)
@@ -53,6 +78,9 @@ update_state :: proc(game: ^Game) {
                 game.ui.start_button.state = .ACTIVE
                 game.ui.settings_button.state = .ACTIVE
                 game.ui.settings_to_title_button.state = .ACTIVE
+                // stop music
+                rl.PauseMusicStream(game.background_music)
+                game.background_music_paused = true
 			}
         case .RUN:
             // UI input
@@ -63,6 +91,15 @@ update_state :: proc(game: ^Game) {
                 game.ui.start_button.state = .ACTIVE
                 game.ui.settings_button.state = .ACTIVE
                 game.ui.settings_to_title_button.state = .ACTIVE
+                // stop music
+                rl.PauseMusicStream(game.background_music)
+                game.background_music_paused = true
+            }
+            if game.background_music_paused {
+                rl.ResumeMusicStream(game.background_music)
+                game.background_music_paused = false
+            } else {
+                 rl.UpdateMusicStream(game.background_music)
             }
             update_game(game)
             run_game(game)

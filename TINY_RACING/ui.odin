@@ -22,11 +22,20 @@ Button :: struct {
     current_color: rl.Color,
 }
 
+Button2 :: struct {
+    using b: Button,
+    current_text: cstring,
+    text_clicked: cstring
+}
+
 Ui_Main :: struct {
     buttons: [dynamic]Button,
     start_button: Button,
     settings_button: Button,
     settings_to_title_button: Button,
+    settings_music_volume_neg: Button,
+    settings_music_volume_pos: Button,
+    // settings_music_play_button: Button2,
     font: rl.Font,
 }
 
@@ -40,6 +49,7 @@ button_rect :: proc(b: Button) -> rl.Rectangle {
 }
 
 update_button :: proc(b: ^Button) {
+// update_button :: proc(b: ^$T) {
     // update mouse state if clicked
     b.current_color = b.text_color
     if rl.CheckCollisionPointRec(rl.GetMousePosition(), button_rect(b^)){
@@ -71,7 +81,7 @@ draw_title :: proc(game: ^Game){
     rl.BeginDrawing()
     rl.ClearBackground(BLACK)
     game_title_str := strings.clone_to_cstring(fmt.tprint("TINY RACERS"))
-    game_title_pos := rl.Vector2{100, 200}
+    game_title_pos := rl.Vector2{50, 200}
     font_size: f32 = 80
     spacing: f32 = 1
     defer delete(game_title_str)
@@ -95,5 +105,7 @@ draw_settings :: proc(game: ^Game) {
     rl.DrawTextEx(game.ui.font, music_volume, music_volume_pos, font_size, spacing, rl.RAYWHITE)
     rl.DrawTextEx(game.ui.font, se_volume, se_volume_pos, font_size, spacing, rl.RAYWHITE)
     draw_button(&game.ui.settings_to_title_button, game^)
+    draw_button(&game.ui.settings_music_volume_neg, game^)
+    draw_button(&game.ui.settings_music_volume_pos, game^)
     rl.EndDrawing()
 }

@@ -30,11 +30,14 @@ draw_debug :: proc(game: Game) {
     defer delete(settings_button_str)
     settings_to_title_button_str := strings.clone_to_cstring(fmt.tprintf("BACK TITLE BUTTON: %v", game.ui.settings_to_title_button.state))
     defer delete(settings_to_title_button_str)
+    music_volume_str := strings.clone_to_cstring(fmt.tprintf("MUSIC VOLUME: %v", game.background_music_volume))
+    defer delete(music_volume_str)
 	rl.DrawText(fps_str, 0, 0, 10, GREEN)
     rl.DrawText(game_state_str, 0, 10, 10, GREEN)
     rl.DrawText(start_button_str, 0, 20, 10, GREEN)
     rl.DrawText(settings_button_str, 0, 30, 10, GREEN)
     rl.DrawText(settings_to_title_button_str, 0, 40, 10, GREEN)
+    rl.DrawText(music_volume_str, 0, 50, 10, GREEN)
     rl.DrawLineV(rl.Vector2{0, HEIGHT/2}, {WIDTH, HEIGHT/2}, GREEN)
     rl.DrawLineV(rl.Vector2{WIDTH/2, 0}, {WIDTH/2, HEIGHT}, GREEN)
 }
@@ -87,12 +90,13 @@ main :: proc() {
     rl.SetConfigFlags({.MSAA_4X_HINT, .VSYNC_HINT, .WINDOW_HIGHDPI})
     rl.InitWindow(WIDTH, HEIGHT, "tiny car")
     rl.SetTargetFPS(FPS)
+    rl.InitAudioDevice()
 
     // loading main assets
     shader := rl.LoadShader("", "assets/shaders/bloom.fs")
     defer rl.UnloadShader(shader)
     render_texture := rl.LoadRenderTexture(rl.GetScreenWidth(), rl.GetScreenHeight())
-    font := rl.LoadFont("assets/fonts/ARCADECLASSIC.TTF")
+    font := rl.LoadFont("assets/fonts/bytebounce.medium.ttf")
     defer rl.UnloadFont(font)
 
     // loading game entity assets
@@ -154,7 +158,7 @@ main :: proc() {
     }
 
     settings_to_title_button := Button{
-        position = [2]f32{230.0, 350.0}, 
+        position = [2]f32{150.0, 400.0}, 
         text = "BACK TO TITLE",
         font_size = 40.0,
         spacing = 1.0,
@@ -163,10 +167,49 @@ main :: proc() {
         state = .ACTIVE,
     }
 
+    settings_music_volume_neg := Button{
+        position = [2]f32{400.0, 200.0}, 
+        text = "-",
+        font_size = 80.0,
+        spacing = 1.0,
+        text_color = rl.RAYWHITE,
+        text_color_hover = BLUE,
+        state = .ACTIVE,
+    }
+
+    settings_music_volume_pos := Button{
+        position = [2]f32{500.0, 200.0}, 
+        text = "+",
+        font_size = 80.0,
+        spacing = 1.0,
+        text_color = rl.RAYWHITE,
+        text_color_hover = BLUE,
+        state = .ACTIVE,
+    }
+
+    // settings_music_play_button := Button2{
+    //     b = {
+    //         position = [2]f32{100.0, 500.0}, 
+    //         text = "PLAY",
+    //         font_size = 40.0,
+    //         spacing = 1.0,
+    //         text_color = rl.RAYWHITE,
+    //         text_color_hover = BLUE,
+    //         state = .ACTIVE,
+    //     },
+    //     current_text = "PLAY",
+    //     text_clicked = "STOP"
+    // }
+
+    // h := Button(settings_music_play_button)
+    // fmt.printfln("button2: %v, cast to Button: %v", settings_music_play_button, h)
+
     ui := Ui_Main {
         start_button = start_button,
         settings_button = settings_button,
         settings_to_title_button = settings_to_title_button,
+        settings_music_volume_neg = settings_music_volume_neg,
+        settings_music_volume_pos = settings_music_volume_pos,
         font = font,
     }
 
@@ -179,8 +222,15 @@ main :: proc() {
         state = .TITLE,
         render_texture = render_texture,
         shader = shader,
+        background_music = rl.LoadMusicStream("assets/sound/cute_bossa_nova.ogg"),
+        sound_effect = rl.LoadMusicStream("assets/sound/car_passby_1.wav"),
+        // background_music_paused = false,
+        background_music_volume = 5,
         debug = true,
     }
+
+    rl.PlayMusicStream(game.background_music)
+	rl.SetMusicVolume(game.background_music, f32(game.background_music_volume) / 10.0)
 
     for !rl.WindowShouldClose() {
         // update
@@ -189,5 +239,6 @@ main :: proc() {
             draw_debug(game)
         }
     }
+    rl.CloseAudioDevice()
     rl.CloseWindow()
 }
