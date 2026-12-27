@@ -29,9 +29,11 @@ update_state :: proc(game: ^Game) {
     #partial switch game.state {
         case .TITLE:
             update_button(&game.ui.start_button)
+            update_button(&game.ui.settings_button)
             draw_title(game)
             if game.ui.start_button.state == .PRESSED{
 				fmt.printfln("story button pressed: %v", game.ui.start_button)
+                fmt.printfln("settings button pressed: %v", game.ui.settings_button)
 				game.state = .RUN
 			}
         case .SETTINGS:
@@ -60,10 +62,15 @@ run_game :: proc(game: ^Game) {
     rl.EndTextureMode()
 
     rl.BeginShaderMode(game.shader)
-    rl.DrawTextureRec(game.render_texture.texture, rl.Rectangle{0,0, 600, -600}, rl.Vector2{0, 0},rl.WHITE)
+    rl.DrawTextureRec(
+        game.render_texture.texture, 
+        rl.Rectangle{0,0, f32(rl.GetScreenWidth()), f32(-1.0 * rl.GetScreenHeight())}, 
+        rl.Vector2{0, 0},
+        rl.WHITE
+    )
     rl.EndShaderMode()
     if game.debug {
-        draw_debug()
+        draw_debug(game^)
     }
     rl.EndDrawing()
 }

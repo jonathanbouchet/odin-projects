@@ -14,7 +14,7 @@ GREEN :: rl.Color{57, 255, 20, 255}
 POINT_COUNT :: 50
 ROAD_HALF_WIDTH :: 32 // -> 64px/2
 
-draw_debug :: proc() {
+draw_debug :: proc(game: Game) {
     /*
     various "debug" utils:
     - draw the FPS number
@@ -22,7 +22,16 @@ draw_debug :: proc() {
     */
 	fps_str := strings.clone_to_cstring(fmt.tprintf("FPS: %v", rl.GetFPS()))
     defer delete(fps_str)
-	rl.DrawText(fps_str, 0, 0, 20, GREEN)
+    game_state_str := strings.clone_to_cstring(fmt.tprintf("STATE: %v", game.state))
+    defer delete(game_state_str)
+    start_button_str := strings.clone_to_cstring(fmt.tprintf("START BUTTON: %v", game.ui.start_button.state))
+    defer delete(start_button_str)
+    settings_button_str := strings.clone_to_cstring(fmt.tprintf("SETTINGS BUTTON: %v", game.ui.settings_button.state))
+    defer delete(settings_button_str)
+	rl.DrawText(fps_str, 0, 0, 10, GREEN)
+    rl.DrawText(game_state_str, 0, 10, 10, GREEN)
+    rl.DrawText(start_button_str, 0, 20, 10, GREEN)
+        rl.DrawText(settings_button_str, 0, 30, 10, GREEN)
     rl.DrawLineV(rl.Vector2{0, HEIGHT/2}, {WIDTH, HEIGHT/2}, GREEN)
     rl.DrawLineV(rl.Vector2{WIDTH/2, 0}, {WIDTH/2, HEIGHT}, GREEN)
 }
@@ -101,8 +110,8 @@ main :: proc() {
         frame_height = 16,
         rotation = 45.0,
         rotation_speed = 45,
-        spread = 2.0,
-        scale = 2.0,
+        spread = 3.0,
+        scale = 3.0,
         reversed = true,
         orientation = .HORIZONTAL,
     }
@@ -122,8 +131,18 @@ main :: proc() {
 
     // UI
     start_button := Button{
-        position = [2]f32{250.0, 300.0}, 
+        position = [2]f32{230.0, 300.0}, 
         text = "START",
+        font_size = 40.0,
+        spacing = 1.0,
+        text_color = rl.RAYWHITE,
+        text_color_hover = BLUE,
+        state = .ACTIVE,
+    }
+
+    settings_button := Button{
+        position = [2]f32{230.0, 350.0}, 
+        text = "SETTINGS",
         font_size = 40.0,
         spacing = 1.0,
         text_color = rl.RAYWHITE,
@@ -133,6 +152,7 @@ main :: proc() {
 
     ui := Ui_Main {
         start_button = start_button,
+        settings_button = settings_button,
         font = font,
     }
 
@@ -152,7 +172,7 @@ main :: proc() {
         // update
         update_state(&game)
         if game.debug {
-            draw_debug()
+            draw_debug(game)
         }
     }
     rl.CloseWindow()
