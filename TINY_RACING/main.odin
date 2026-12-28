@@ -236,6 +236,7 @@ main :: proc() {
         background_music = rl.LoadMusicStream("assets/sound/cute_bossa_nova.ogg"),
         sound_effect = rl.LoadMusicStream("assets/sound/car_passby_1.wav"),
         background_music_volume = 5,
+        play_music = false,
         debug = true,
     }
 

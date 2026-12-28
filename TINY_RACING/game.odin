@@ -27,6 +27,7 @@ Game :: struct {
     background_music: rl.Music,         // specific to that game
     background_music_paused: bool,      // specific to that game
     background_music_volume: i32,       // specific to that game
+    play_music: bool,                   // common flag to that game
     props: [dynamic]Entity,             // specific to that game
 }
 
@@ -86,15 +87,19 @@ update_state :: proc(game: ^Game) {
                 game.state = .TITLE
                 // reset buttons
                 reset_buttons(game)
-                // stop music
-                rl.PauseMusicStream(game.background_music)
+                // stop music if it was running
+                if game.play_music {
+                    rl.PauseMusicStream(game.background_music)
+                }
                 game.background_music_paused = true
             }
-            if game.background_music_paused {
-                rl.ResumeMusicStream(game.background_music)
-                game.background_music_paused = false
-            } else {
-                 rl.UpdateMusicStream(game.background_music)
+            if game.play_music {
+                if game.background_music_paused {
+                    rl.ResumeMusicStream(game.background_music)
+                    game.background_music_paused = false
+                } else {
+                        rl.UpdateMusicStream(game.background_music)
+                }
             }
             update_game(game)
             run_game(game)
@@ -102,7 +107,6 @@ update_state :: proc(game: ^Game) {
             fmt.printfln("no state")
     }
 }
-
 
 update_game :: proc(game: ^Game) {
     // update
