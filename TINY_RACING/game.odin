@@ -27,6 +27,7 @@ Game :: struct {
     background_music: rl.Music,         // specific to that game
     background_music_paused: bool,      // specific to that game
     background_music_volume: i32,       // specific to that game
+    props: [dynamic]Entity,             // specific to that game
 }
 
 update_state :: proc(game: ^Game) {
@@ -74,10 +75,7 @@ update_state :: proc(game: ^Game) {
                 fmt.printfln("settings button pressed: %v", game.ui.settings_button)
 				game.state = .TITLE
                 // reset buttons
-                // TO DO: refactoring
-                game.ui.start_button.state = .ACTIVE
-                game.ui.settings_button.state = .ACTIVE
-                game.ui.settings_to_title_button.state = .ACTIVE
+                reset_buttons(game)
                 // stop music
                 rl.PauseMusicStream(game.background_music)
                 game.background_music_paused = true
@@ -87,10 +85,7 @@ update_state :: proc(game: ^Game) {
             if rl.IsKeyPressed(.SPACE){
                 game.state = .TITLE
                 // reset buttons
-                // TO DO: refactoring
-                game.ui.start_button.state = .ACTIVE
-                game.ui.settings_button.state = .ACTIVE
-                game.ui.settings_to_title_button.state = .ACTIVE
+                reset_buttons(game)
                 // stop music
                 rl.PauseMusicStream(game.background_music)
                 game.background_music_paused = true
@@ -120,6 +115,7 @@ run_game :: proc(game: ^Game) {
     rl.BeginTextureMode(game.render_texture)
         rl.ClearBackground(BLACK)
         draw_track(game.track)
+        draw_props(game^)
         draw_car(game, true)
     rl.EndTextureMode()
 
@@ -135,4 +131,10 @@ run_game :: proc(game: ^Game) {
         draw_debug(game^)
     }
     rl.EndDrawing()
+}
+
+reset_buttons :: proc(game: ^Game) {
+    game.ui.start_button.state = .ACTIVE
+    game.ui.settings_button.state = .ACTIVE
+    game.ui.settings_to_title_button.state = .ACTIVE
 }

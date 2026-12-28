@@ -104,6 +104,8 @@ main :: proc() {
     defer rl.UnloadTexture(tile_texture)
     car_texture := rl.LoadTexture("assets/textures/YellowCar.png")
     defer rl.UnloadTexture(car_texture)
+    flower_texture := rl.LoadTexture("assets/textures/flower.png")
+    defer rl.UnloadTexture(flower_texture)
 
     // create entity
     track: Track = generate_track()
@@ -135,6 +137,14 @@ main :: proc() {
         drag          = 0.02,  // Gentle coasting deceleration when off the gas
         model = model,
     }
+
+    flower := Entity {
+        position = rl.Vector2{WIDTH/2, HEIGHT/2},
+        texture = flower_texture,
+    }
+
+    props: [dynamic]Entity
+    append(&props, flower)
 
     // UI
     start_button := Button{
@@ -218,13 +228,13 @@ main :: proc() {
         title = "Tiny Car",
         car = car,
         track = track,
+        props = props,
         ui = ui,
         state = .TITLE,
         render_texture = render_texture,
         shader = shader,
         background_music = rl.LoadMusicStream("assets/sound/cute_bossa_nova.ogg"),
         sound_effect = rl.LoadMusicStream("assets/sound/car_passby_1.wav"),
-        // background_music_paused = false,
         background_music_volume = 5,
         debug = true,
     }
