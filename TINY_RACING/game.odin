@@ -34,17 +34,16 @@ Game :: struct {
 update_state :: proc(game: ^Game) {
     #partial switch game.state {
         case .TITLE:
-            update_button(&game.ui.start_button)
-            update_button(&game.ui.settings_button)
+            // update_button(&game.ui.start_button)
+            // update_button(&game.ui.settings_button)
+            update_button(&game.ui.buttons["start_button"])
+            update_button(&game.ui.buttons["settings_button"])
             draw_title(game)
-            // TO DO: refactoring using switch
-            if game.ui.start_button.state == .PRESSED{
-				fmt.printfln("story button pressed: %v", game.ui.start_button)
-                fmt.printfln("settings button pressed: %v", game.ui.settings_button)
+            // if game.ui.start_button.state == .PRESSED{
+            if game.ui.buttons["start_button"].state == .PRESSED{
 				game.state = .RUN
-			} else if game.ui.settings_button.state == .PRESSED{
-				fmt.printfln("story button pressed: %v", game.ui.start_button)
-                fmt.printfln("settings button pressed: %v", game.ui.settings_button)
+			// } else if game.ui.settings_button.state == .PRESSED{
+            } else if game.ui.buttons["settings_button"].state == .PRESSED{
 				game.state = .SETTINGS
 			}
         case .SETTINGS:
@@ -72,8 +71,6 @@ update_state :: proc(game: ^Game) {
             }
             draw_settings(game)
             if game.ui.settings_to_title_button.state == .PRESSED{
-				fmt.printfln("story button pressed: %v", game.ui.start_button)
-                fmt.printfln("settings button pressed: %v", game.ui.settings_button)
 				game.state = .TITLE
                 // reset buttons
                 reset_buttons(game)
@@ -138,7 +135,11 @@ run_game :: proc(game: ^Game) {
 }
 
 reset_buttons :: proc(game: ^Game) {
-    game.ui.start_button.state = .ACTIVE
-    game.ui.settings_button.state = .ACTIVE
+    // game.ui.start_button.state = .ACTIVE
+    // game.ui.settings_button.state = .ACTIVE
+    // In Odin, map indexing expressions (m[key]) are not addressable, 
+    //so you cannot directly mutate a field of a struct stored inside a map.
+    game.ui.buttons["start_button"].state = .ACTIVE
+    game.ui.buttons["settings_button"].state = .ACTIVE
     game.ui.settings_to_title_button.state = .ACTIVE
 }

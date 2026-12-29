@@ -29,7 +29,7 @@ Button2 :: struct {
 }
 
 Ui_Main :: struct {
-    buttons: [dynamic]Button,
+    buttons: map[string]Button,
     start_button: Button,
     settings_button: Button,
     settings_to_title_button: Button,
@@ -86,8 +86,11 @@ draw_title :: proc(game: ^Game){
     spacing: f32 = 1
     defer delete(game_title_str)
     rl.DrawTextEx(game.ui.font, game_title_str, game_title_pos, font_size, spacing, rl.RAYWHITE)
-    draw_button(&game.ui.start_button, game^)
-    draw_button(&game.ui.settings_button, game^)
+    // draw_button(&game.ui.start_button, game^)
+    // draw_button(&game.ui.settings_button, game^)
+    draw_button(&game.ui.buttons["start_button"], game^)
+    draw_button(&game.ui.buttons["settings_button"], game^)
+
     rl.EndDrawing()
 }
 

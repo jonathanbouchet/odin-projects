@@ -214,7 +214,15 @@ main :: proc() {
     // h := Button(settings_music_play_button)
     // fmt.printfln("button2: %v, cast to Button: %v", settings_music_play_button, h)
 
+    buttons: map[string]Button
+    buttons["start_button"] = start_button
+    buttons["settings_button"] = settings_button
+    buttons["settings_to_title_button"] = settings_to_title_button
+    buttons["settings_music_volume_neg"] = settings_music_volume_neg
+    buttons["settings_music_volume_pos"] = settings_music_volume_pos
+
     ui := Ui_Main {
+        buttons = buttons,
         start_button = start_button,
         settings_button = settings_button,
         settings_to_title_button = settings_to_title_button,
@@ -236,7 +244,7 @@ main :: proc() {
         background_music = rl.LoadMusicStream("assets/sound/cute_bossa_nova.ogg"),
         sound_effect = rl.LoadMusicStream("assets/sound/car_passby_1.wav"),
         background_music_volume = 5,
-        play_music = false,
+        play_music = true,
         debug = true,
     }
 
