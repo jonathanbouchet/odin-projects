@@ -36,16 +36,17 @@ update_state :: proc(game: ^Game) {
         case .TITLE:
             // update_button(&game.ui.start_button)
             // update_button(&game.ui.settings_button)
-            update_button(&game.ui.buttons["start_button"])
-            update_button(&game.ui.buttons["settings_button"])
+            update_button(&game.ui.buttons[.start_button])
+            update_button(&game.ui.buttons[.settings_button])
             draw_title(game)
             // if game.ui.start_button.state == .PRESSED{
-            if game.ui.buttons["start_button"].state == .PRESSED{
+            if game.ui.buttons[.start_button].state == .PRESSED{
 				game.state = .RUN
 			// } else if game.ui.settings_button.state == .PRESSED{
-            } else if game.ui.buttons["settings_button"].state == .PRESSED{
+            } else if game.ui.buttons[.settings_button].state == .PRESSED{
 				game.state = .SETTINGS
 			}
+            reset_buttons(game)
         case .SETTINGS:
             // starts music for user level
             if game.background_music_paused {
@@ -125,7 +126,7 @@ run_game :: proc(game: ^Game) {
         game.render_texture.texture, 
         rl.Rectangle{0,0, f32(rl.GetScreenWidth()), f32(-1.0 * rl.GetScreenHeight())}, 
         rl.Vector2{0, 0},
-        rl.WHITE
+        rl.WHITE,
     )
     rl.EndShaderMode()
     if game.debug {
@@ -139,7 +140,7 @@ reset_buttons :: proc(game: ^Game) {
     // game.ui.settings_button.state = .ACTIVE
     // In Odin, map indexing expressions (m[key]) are not addressable, 
     //so you cannot directly mutate a field of a struct stored inside a map.
-    game.ui.buttons["start_button"].state = .ACTIVE
-    game.ui.buttons["settings_button"].state = .ACTIVE
+    game.ui.buttons[.start_button].state = .ACTIVE
+    game.ui.buttons[.settings_button].state = .ACTIVE
     game.ui.settings_to_title_button.state = .ACTIVE
 }

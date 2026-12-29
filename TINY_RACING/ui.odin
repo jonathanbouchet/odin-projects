@@ -9,6 +9,14 @@ BUTTON_STATE :: enum{
 	PRESSED,
 }
 
+BUTTON_ID :: enum {
+    start_button,
+    settings_button,
+    settings_to_title_button,
+    settings_music_volume_neg,
+    settings_music_volume_pos,
+}
+
 Button :: struct {
     position: [2]f32,
     size: [2]i32,
@@ -25,11 +33,12 @@ Button :: struct {
 Button2 :: struct {
     using b: Button,
     current_text: cstring,
-    text_clicked: cstring
+    text_clicked: cstring,
 }
 
 Ui_Main :: struct {
-    buttons: map[string]Button,
+    // buttons: map[string]Button,
+    buttons: [BUTTON_ID]Button,
     start_button: Button,
     settings_button: Button,
     settings_to_title_button: Button,
@@ -88,8 +97,10 @@ draw_title :: proc(game: ^Game){
     rl.DrawTextEx(game.ui.font, game_title_str, game_title_pos, font_size, spacing, rl.RAYWHITE)
     // draw_button(&game.ui.start_button, game^)
     // draw_button(&game.ui.settings_button, game^)
-    draw_button(&game.ui.buttons["start_button"], game^)
-    draw_button(&game.ui.buttons["settings_button"], game^)
+    // draw_button(&game.ui.buttons["start_button"], game^)
+    // draw_button(&game.ui.buttons["settings_button"], game^)
+    draw_button(&game.ui.buttons[.start_button], game^)
+    draw_button(&game.ui.buttons[.settings_button], game^)
 
     rl.EndDrawing()
 }

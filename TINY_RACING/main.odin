@@ -144,6 +144,7 @@ main :: proc() {
     }
 
     props: [dynamic]Entity
+    defer delete((props))
     append(&props, flower)
 
     // UI
@@ -214,12 +215,18 @@ main :: proc() {
     // h := Button(settings_music_play_button)
     // fmt.printfln("button2: %v, cast to Button: %v", settings_music_play_button, h)
 
-    buttons: map[string]Button
-    buttons["start_button"] = start_button
-    buttons["settings_button"] = settings_button
-    buttons["settings_to_title_button"] = settings_to_title_button
-    buttons["settings_music_volume_neg"] = settings_music_volume_neg
-    buttons["settings_music_volume_pos"] = settings_music_volume_pos
+    // buttons: map[string]Button
+    buttons: [BUTTON_ID]Button
+    // buttons["start_button"] = start_button
+    // buttons["settings_button"] = settings_button
+    // buttons["settings_to_title_button"] = settings_to_title_button
+    // buttons["settings_music_volume_neg"] = settings_music_volume_neg
+    // buttons["settings_music_volume_pos"] = settings_music_volume_pos
+    buttons[.start_button] = start_button
+    buttons[.settings_button] = settings_button
+    buttons[.settings_to_title_button] = settings_to_title_button
+    buttons[.settings_music_volume_neg] = settings_music_volume_neg
+    buttons[.settings_music_volume_pos] = settings_music_volume_pos
 
     ui := Ui_Main {
         buttons = buttons,
