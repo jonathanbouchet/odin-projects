@@ -17,11 +17,12 @@
 
 ## DevLog
 ### 2026-12-29
-- [ ] game resolution: `288x512`, or mobile-like
+- [x] game resolution: `288x512`, or mobile-like
 - [x] player:
     - subject to gravity
     - can only move vertically
-- [ ] obstacle:
-    - created by pairs
-    - horizontal movement right -> left 
-    - [ ] same speed ?
+- [x] obstacle:
+    - [x]created by pairs
+    - [x]horizontal movement right -> left 
+    - [x] same speed ?
+    - note : all obstacles are equidistant along x-axis -> so it translates as spawning a new block at constatn time.

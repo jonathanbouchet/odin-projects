@@ -12,12 +12,48 @@ BLACK :: rl.Color{20, 20, 20, 255}
 GREEN :: rl.Color{57, 255, 20, 255}
 BLUE :: rl.Color{0, 0, 28, 255}
 GRAVITY :: 500
+SPAWNTIME :: 1 // 1 second
 
 Player :: struct {
     position: rl.Vector2,
     velocity: rl.Vector2,
     dimension: rl.Vector2,
     color: rl.Color,
+}
+
+Obstacle :: struct {
+    position: rl.Vector2,
+    velocity: rl.Vector2,
+    speed: f32,
+    top_length: f32,
+    bottom_length: f32,
+    width: f32,
+    top_color: rl.Color,
+    bottom_color: rl.Color,
+}
+
+Obstacles :: struct {
+    obstacles: [dynamic]Obstacle,
+    frame_timer: f32,
+    frame_length: f32,
+}
+
+spawn_obstacles :: proc(obs: ^Obstacles) {
+    dt := rl.GetFrameTime()
+    obs.frame_timer += dt
+    if obs.frame_timer > obs.frame_length {
+        obs.frame_timer = 0
+        obstacle := Obstacle {
+            position = {WIDTH, HEIGHT/2},
+            speed = 80,
+            top_length = 200,
+            bottom_length = 100,
+            width = 50,
+            top_color = rl.RED,
+            bottom_color = rl.YELLOW,
+        }
+        append(&obs.obstacles, obstacle)
+    }
 }
 
 update_player :: proc(player: ^Player) {
@@ -35,6 +71,35 @@ update_player :: proc(player: ^Player) {
 
     player.position.x += player.velocity.x * dt
     player.position.y += player.velocity.y * dt
+}
+
+update_obstacles :: proc(obs: ^Obstacles) {
+    dt := rl.GetFrameTime()
+
+    for &obs in obs.obstacles {
+
+        // Euler integration
+        obs.velocity.y = 0
+        obs.velocity.x = -1 * obs.speed
+
+        obs.position.x += obs.velocity.x * dt
+        obs.position.y += obs.velocity.y * dt
+    }
+}
+
+draw_obstacles :: proc(obs: Obstacles) {
+    for obs in obs.obstacles {
+        rl.DrawRectangleV(
+        rl.Vector2{obs.position.x, 0}, 
+        rl.Vector2{obs.width, obs.top_length}, 
+        obs.top_color
+        )
+        rl.DrawRectangleV(
+            rl.Vector2{obs.position.x, HEIGHT - obs.bottom_length}, 
+            rl.Vector2{obs.width, obs.top_length}, 
+            obs.bottom_color
+        )
+    }
 }
 
 draw_debug :: proc() {
@@ -100,17 +165,26 @@ main :: proc() {
     rl.SetTargetFPS(FPS)
 
     player := Player {
-        position = {WIDTH/2, HEIGHT/4},
+        position = {WIDTH/4, HEIGHT/4},
         dimension = {30, 30},
         color = BLUE,
     }
 
+    obs := Obstacles{
+        frame_length = 2,
+    }
+    defer delete(obs.obstacles)
+
     for !rl.WindowShouldClose() {
         // update
+        spawn_obstacles(&obs)
         update_player(&player)
+        update_obstacles(&obs)
+
         rl.BeginDrawing()
         rl.ClearBackground(BLACK)
         rl.DrawRectangleV(player.position, player.dimension, player.color)
+        draw_obstacles(obs)
         draw_debug()
         rl.EndDrawing()
     }
