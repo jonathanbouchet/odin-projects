@@ -17,11 +17,11 @@
 
 ## DevLog
 ### 2026-12-29
-- [  ] game resolution: `288x512`, or mobile-like
-- [  ] player:
+- [ ] game resolution: `288x512`, or mobile-like
+- [ x ] player:
     - subject to gravity
     - can only move vertically
-- [  ] obstacle:
+- [ ] obstacle:
     - created by pairs
     - horizontal movement right -> left 
-    - [  ] same speed ?
+    - [ ] same speed ?
