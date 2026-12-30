@@ -22,18 +22,18 @@
     - subject to gravity
     - can only move vertically
 - [x] obstacle:
-    - [x]created by pairs
-    - [x]horizontal movement right -> left 
+    - [x] created by pairs
+    - [x] horizontal movement right -> left 
     - [x] same speed ?
-    - note : all obstacles are equidistant along x-axis -> so it translates as spawning a new block at constatn time.
+    - note : all obstacles are equidistant along x-axis -> so it translates as spawning a new block at constant time.
 
 So far after day 1:
 
 <img src="v0.png" width="400">
 
 - player can only jump
-- obstacles have fixed size, are created every second, and move rigth to left
-    - the way its done is that there's an array containing `obstacle` struc. A `spawn_obstacles` is run at every frame and evaluates if the array frame_timer is greater than a constant (1s) tin order to spawn new obstacles. It is reset then if that's the case.
+- obstacles have fixed size, are created every second, and move right to left
+    - the way its done is that there's an array containing `obstacle` struct. A `spawn_obstacles` is run at every frame and evaluates if the array frame_timer is greater than a constant (1s) in order to spawn new obstacles. It is reset then if that's the case.
 
 ```odin
 Obstacle :: struct {
@@ -64,4 +64,4 @@ spawn_obstacles :: proc(obs: ^Obstacles) {
 
 - next steps:
     - [ ] collision detection
-    - [ ] variable size for the obstacle: As I'' be using Aseprite for the textures, I'm thinking of having 4 sets of top / bottom obstacles, eahc one having a different length , so I can combine them and keep the art work minimal
+    - [ ] variable size for the obstacle: As I'll be using Aseprite for the textures, I'm thinking of having 4 sets of top / bottom obstacles, each one having a different length , so I can combine them and keep the art work minimal
