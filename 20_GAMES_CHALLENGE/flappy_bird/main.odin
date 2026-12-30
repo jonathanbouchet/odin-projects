@@ -11,7 +11,7 @@ FPS :: 60
 BLACK :: rl.Color{20, 20, 20, 255}
 GREEN :: rl.Color{57, 255, 20, 255}
 BLUE :: rl.Color{0, 0, 28, 255}
-GRAVITY :: 1
+GRAVITY :: 500
 SPAWNTIME :: 1 // 1 second
 
 Player :: struct {
@@ -76,33 +76,41 @@ update_player :: proc(player: ^Player) {
 update_obstacles :: proc(obs: ^Obstacles) {
     dt := rl.GetFrameTime()
 
-    for &obs in obs.obstacles {
-
+    for &ob in obs.obstacles {
         // Euler integration
-        obs.velocity.y = 0
-        obs.velocity.x = -1 * obs.speed
+        ob.velocity.y = 0
+        ob.velocity.x = -1 * ob.speed
 
-        obs.position.x += obs.velocity.x * dt
-        obs.position.y += obs.velocity.y * dt
+        ob.position.x += ob.velocity.x * dt
+        ob.position.y += ob.velocity.y * dt
+    }
+}
+
+clean_obstacles :: proc(obs: ^Obstacles) {
+    for i in 0..<len(obs.obstacles){
+        ob := obs.obstacles[i]
+        if ob.position.x + ob.width < 0 {
+            ordered_remove(&obs.obstacles, i)
+        }
     }
 }
 
 draw_obstacles :: proc(obs: Obstacles) {
-    for obs in obs.obstacles {
+    for ob in obs.obstacles {
         rl.DrawRectangleV(
-        rl.Vector2{obs.position.x, 0}, 
-        rl.Vector2{obs.width, obs.top_length}, 
-        obs.top_color
+        rl.Vector2{ob.position.x, 0}, 
+        rl.Vector2{ob.width, ob.top_length}, 
+        ob.top_color
         )
         rl.DrawRectangleV(
-            rl.Vector2{obs.position.x, HEIGHT - obs.bottom_length}, 
-            rl.Vector2{obs.width, obs.top_length}, 
-            obs.bottom_color
+            rl.Vector2{ob.position.x, HEIGHT - ob.bottom_length}, 
+            rl.Vector2{ob.width, ob.top_length}, 
+            ob.bottom_color
         )
     }
 }
 
-draw_debug :: proc() {
+draw_debug :: proc(obstacles: Obstacles) {
     /*
     various "debug" utils:
     - draw the FPS number
@@ -110,7 +118,10 @@ draw_debug :: proc() {
     */
     fps_str := strings.clone_to_cstring(fmt.tprintf("FPS: %v", rl.GetFPS()))
     defer delete(fps_str)
+    obstacles_num_str := strings.clone_to_cstring(fmt.tprintf("# obstacles: %v", len(obstacles.obstacles)))
+    defer delete(obstacles_num_str)
 	rl.DrawText(fps_str, 0, 0, 10, GREEN)
+    rl.DrawText(obstacles_num_str, 0, 10, 10, GREEN)
     rl.DrawLineV(rl.Vector2{0, HEIGHT/2}, {WIDTH, HEIGHT/2}, GREEN)
     rl.DrawLineV(rl.Vector2{WIDTH/2, 0}, {WIDTH/2, HEIGHT}, GREEN)
 }
@@ -180,12 +191,13 @@ main :: proc() {
         spawn_obstacles(&obs)
         update_player(&player)
         update_obstacles(&obs)
+        clean_obstacles(&obs)
 
         rl.BeginDrawing()
         rl.ClearBackground(BLACK)
         rl.DrawRectangleV(player.position, player.dimension, player.color)
         draw_obstacles(obs)
-        draw_debug()
+        draw_debug(obs)
         rl.EndDrawing()
     }
     rl.CloseWindow()
