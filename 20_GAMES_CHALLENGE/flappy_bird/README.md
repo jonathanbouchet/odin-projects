@@ -18,7 +18,7 @@
 ## DevLog
 ### 2026-12-29
 - [ ] game resolution: `288x512`, or mobile-like
-- [ x ] player:
+- [x] player:
     - subject to gravity
     - can only move vertically
 - [ ] obstacle:
