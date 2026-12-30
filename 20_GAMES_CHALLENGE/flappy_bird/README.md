@@ -26,3 +26,42 @@
     - [x]horizontal movement right -> left 
     - [x] same speed ?
     - note : all obstacles are equidistant along x-axis -> so it translates as spawning a new block at constatn time.
+
+So far after day 1:
+
+<img src="v0.png" width="400">
+
+- player can only jump
+- obstacles have fixed size, are created every second, and move rigth to left
+    - the way its done is that there's an array containing `obstacle` struc. A `spawn_obstacles` is run at every frame and evaluates if the array frame_timer is greater than a constant (1s) tin order to spawn new obstacles. It is reset then if that's the case.
+
+```odin
+Obstacle :: struct {
+    position: rl.Vector2,
+    velocity: rl.Vector2,
+    speed: f32,
+    top_length: f32,
+    bottom_length: f32,
+    width: f32,
+    top_color: rl.Color,
+    bottom_color: rl.Color,
+}
+
+Obstacles :: struct {
+    obstacles: [dynamic]Obstacle,
+    frame_timer: f32,
+    frame_length: f32,
+}
+
+spawn_obstacles :: proc(obs: ^Obstacles) {
+    dt := rl.GetFrameTime()
+    obs.frame_timer += dt
+    if obs.frame_timer > obs.frame_length {
+        obs.frame_timer = 0
+        // create Obstacle and append to obstacles array
+}
+```
+
+- next steps:
+    - [ ] collision detection
+    - [ ] variable size for the obstacle: As I'' be using Aseprite for the textures, I'm thinking of having 4 sets of top / bottom obstacles, eahc one having a different length , so I can combine them and keep the art work minimal

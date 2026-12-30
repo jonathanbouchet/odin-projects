@@ -11,7 +11,7 @@ FPS :: 60
 BLACK :: rl.Color{20, 20, 20, 255}
 GREEN :: rl.Color{57, 255, 20, 255}
 BLUE :: rl.Color{0, 0, 28, 255}
-GRAVITY :: 500
+GRAVITY :: 1
 SPAWNTIME :: 1 // 1 second
 
 Player :: struct {
