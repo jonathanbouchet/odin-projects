@@ -63,5 +63,14 @@ spawn_obstacles :: proc(obs: ^Obstacles) {
 ```
 
 - next steps:
-    - [ ] collision detection
+    - [x] collision detection
     - [ ] variable size for the obstacle: As I'll be using Aseprite for the textures, I'm thinking of having 4 sets of top / bottom obstacles, each one having a different length , so I can combine them and keep the art work minimal
+
+### 2026-12-30
+- added collision detection
+- added textures for the bird and fly animation
+- added score calculation
+
+After day 2:
+
+<img src="v1.png" width="400">

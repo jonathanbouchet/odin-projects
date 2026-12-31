@@ -11,7 +11,7 @@ FPS :: 60
 BLACK :: rl.Color{20, 20, 20, 255}
 GREEN :: rl.Color{57, 255, 20, 255}
 BLUE :: rl.Color{0, 0, 28, 255}
-GRAVITY :: 500
+GRAVITY :: 0
 SPAWNTIME :: 1 // 1 second
 
 Player :: struct {
@@ -19,13 +19,35 @@ Player :: struct {
     velocity: rl.Vector2,
     dimension: rl.Vector2,
     color: rl.Color,
+    textures: [3]rl.Texture,
+    frame_timer: f32,
+    frame_length: f32,
+    speed_factor: f32,
+    current_frame: i32,
 }
 
 player_bb :: proc(p: Player) -> rl.BoundingBox {
     return rl.BoundingBox{
-        rl.Vector3{p.position.x, p.position.y, 0},
-        rl.Vector3{p.position.x + p.dimension.x, p.position.y + p.dimension.y, 0}
+        rl.Vector3{
+            p.position.x - f32(p.textures[0].width)/2, 
+            p.position.y - f32(p.textures[0].height)/2, 0
+        },
+        rl.Vector3{
+            p.position.x + f32(p.textures[0].width)/2, 
+            p.position.y + f32(p.textures[0].height)/2, 0
+        }
     }
+}
+
+update_player_animation :: proc(p: ^Player, dt: f32){
+    p.frame_timer += dt * p.speed_factor
+        if p.frame_timer > p.frame_length {
+            p.current_frame += 1
+            p.frame_timer = 0
+            if p.current_frame >= len(p.textures) {
+                p.current_frame = 0
+            }
+        }
 }
 
 Obstacle :: struct {
@@ -128,7 +150,14 @@ check_collisions :: proc(p: Player, o: Obstacles) {
 }
 
 draw_player :: proc(p: Player) {
-    rl.DrawRectangleV(p.position, p.dimension, p.color)
+    // rl.DrawRectangleV(p.position, p.dimension, p.color)
+    rl.DrawTextureV(
+        p.textures[p.current_frame], 
+        {
+            p.position.x - f32(p.textures[0].width)/2, 
+            p.position.y - f32(p.textures[0].height)/2,},
+        rl.RAYWHITE
+    )
 }
 
 draw_obstacles :: proc(obs: Obstacles) {
@@ -148,8 +177,20 @@ draw_obstacles :: proc(obs: Obstacles) {
 
 draw_bbs :: proc(p: Player, o: Obstacles) {
     player_bb := player_bb(p)
+    // rl.DrawRectangleLines(
+    //     i32(p.position.x), 
+    //     i32(p.position.y), 
+    //     p.textures[0].width/2, 
+    //     p.textures[0].height/2, 
+    //     rl.RAYWHITE
+    // )
     rl.DrawRectangleLinesEx(
-        rl.Rectangle{player_bb.min.x, player_bb.min.y, p.dimension.x, p.dimension.y},
+        rl.Rectangle{
+            p.position.x - f32(p.textures[0].width)/2, 
+            p.position.y - f32(p.textures[0].height)/2, 
+            f32(p.textures[0].width),
+            f32(p.textures[0].height)
+        },
         2,
         rl.RAYWHITE,
     )
@@ -168,7 +209,18 @@ draw_bbs :: proc(p: Player, o: Obstacles) {
     }
 }
 
-draw_debug :: proc(obstacles: Obstacles) {
+calculate_score :: proc(p: Player, obs: Obstacles) -> i32{
+    s:i32 = 0
+    for i in 0..<len(obs.obstacles){
+        ob := obs.obstacles[i]
+        if (ob.position.x + ob.width/2) < (p.position.x - f32(p.textures[p.current_frame].width)){
+            s += 1
+        }
+    }
+    return s
+}
+
+draw_debug :: proc(obstacles: Obstacles, score: i32) {
     /*
     various "debug" utils:
     - draw the FPS number
@@ -178,8 +230,11 @@ draw_debug :: proc(obstacles: Obstacles) {
     defer delete(fps_str)
     obstacles_num_str := strings.clone_to_cstring(fmt.tprintf("# obstacles: %v", len(obstacles.obstacles)))
     defer delete(obstacles_num_str)
+    score_str := strings.clone_to_cstring(fmt.tprintf("SCORE: %v", score))
+    defer delete(score_str)
 	rl.DrawText(fps_str, 0, 0, 10, GREEN)
     rl.DrawText(obstacles_num_str, 0, 10, 10, GREEN)
+    rl.DrawText(score_str, 0, 20, 10, GREEN)
     rl.DrawLineV(rl.Vector2{0, HEIGHT/2}, {WIDTH, HEIGHT/2}, GREEN)
     rl.DrawLineV(rl.Vector2{WIDTH/2, 0}, {WIDTH/2, HEIGHT}, GREEN)
 }
@@ -234,9 +289,18 @@ main :: proc() {
     rl.SetTargetFPS(FPS)
 
     player := Player {
-        position = {WIDTH/4, HEIGHT/4},
+        position = {WIDTH/2, HEIGHT/2},
         dimension = {30, 30},
         color = BLUE,
+        textures = [3]rl.Texture{
+            rl.LoadTexture("boy-1.png"),
+            rl.LoadTexture("boy-2.png"),
+            rl.LoadTexture("boy-3.png"),
+        },
+        frame_timer = 0,
+        frame_length = 0.2,
+        speed_factor = 1,
+        current_frame = 0,
     }
 
     obs := Obstacles{
@@ -244,20 +308,25 @@ main :: proc() {
     }
     defer delete(obs.obstacles)
 
+    score: i32 = 0
+
     for !rl.WindowShouldClose() {
         // update
+        dt := rl.GetFrameTime()
         spawn_obstacles(&obs)
         update_player(&player)
+        update_player_animation(&player, dt)
         update_obstacles(&obs)
         check_collisions(player, obs)
-        clean_obstacles(&obs)
+        // clean_obstacles(&obs)
+        score = calculate_score(player, obs)
 
         rl.BeginDrawing()
         rl.ClearBackground(BLACK)
         draw_obstacles(obs)
         draw_player(player)
         draw_bbs(player, obs)
-        draw_debug(obs)
+        draw_debug(obs, score)
         rl.EndDrawing()
     }
     rl.CloseWindow()
