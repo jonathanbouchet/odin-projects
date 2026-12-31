@@ -21,6 +21,13 @@ Player :: struct {
     color: rl.Color,
 }
 
+player_bb :: proc(p: Player) -> rl.BoundingBox {
+    return rl.BoundingBox{
+        rl.Vector3{p.position.x, p.position.y, 0},
+        rl.Vector3{p.position.x + p.dimension.x, p.position.y + p.dimension.y, 0}
+    }
+}
+
 Obstacle :: struct {
     position: rl.Vector2,
     velocity: rl.Vector2,
@@ -36,6 +43,19 @@ Obstacles :: struct {
     obstacles: [dynamic]Obstacle,
     frame_timer: f32,
     frame_length: f32,
+}
+
+obstacles_bb :: proc(o: Obstacle) -> [2]rl.BoundingBox {
+    top_bb := rl.BoundingBox {
+        rl.Vector3{o.position.x, 0, 0},
+        rl.Vector3{o.position.x + o.width, o.top_length, 0},
+    }
+    bottom_bb := rl.BoundingBox {
+        rl.Vector3{o.position.x, HEIGHT - o.bottom_length, 0},
+        rl.Vector3{o.position.x + o.width, HEIGHT, 0},
+    }
+
+    return [2]rl.BoundingBox{top_bb, bottom_bb}
 }
 
 spawn_obstacles :: proc(obs: ^Obstacles) {
@@ -63,7 +83,6 @@ update_player :: proc(player: ^Player) {
     player.velocity.x = 0
 
     if rl.IsKeyPressed(.SPACE) {
-        fmt.printfln("pressed")
         player.velocity.y = -300
     }
 
@@ -95,17 +114,56 @@ clean_obstacles :: proc(obs: ^Obstacles) {
     }
 }
 
+check_collisions :: proc(p: Player, o: Obstacles) {
+    player_bb := player_bb(p)
+    for ob in o.obstacles {
+        ob_bbs := obstacles_bb(ob)
+        if rl.CheckCollisionBoxes(player_bb, ob_bbs[0]){
+            fmt.printfln("collision of player %v with top obstacle: %v", player_bb, ob_bbs[0])
+        } 
+        if rl.CheckCollisionBoxes(player_bb, ob_bbs[1]) {
+            fmt.printfln("collision of player %v with bottom obstacle: %v", player_bb, ob_bbs[1])
+        }
+    }
+}
+
+draw_player :: proc(p: Player) {
+    rl.DrawRectangleV(p.position, p.dimension, p.color)
+}
+
 draw_obstacles :: proc(obs: Obstacles) {
     for ob in obs.obstacles {
         rl.DrawRectangleV(
-        rl.Vector2{ob.position.x, 0}, 
-        rl.Vector2{ob.width, ob.top_length}, 
-        ob.top_color
+            rl.Vector2{ob.position.x, 0}, 
+            rl.Vector2{ob.width, ob.top_length}, 
+            ob.top_color
         )
         rl.DrawRectangleV(
             rl.Vector2{ob.position.x, HEIGHT - ob.bottom_length}, 
             rl.Vector2{ob.width, ob.top_length}, 
             ob.bottom_color
+        )
+    }
+}
+
+draw_bbs :: proc(p: Player, o: Obstacles) {
+    player_bb := player_bb(p)
+    rl.DrawRectangleLinesEx(
+        rl.Rectangle{player_bb.min.x, player_bb.min.y, p.dimension.x, p.dimension.y},
+        2,
+        rl.RAYWHITE,
+    )
+    for ob in o.obstacles {
+        ob_bbs := obstacles_bb(ob)
+        rl.DrawRectangleLinesEx(
+            rl.Rectangle{ob_bbs[0].min.x, ob_bbs[0].min.y, ob.width, ob.top_length},
+            2,
+            rl.RAYWHITE,
+        )
+        rl.DrawRectangleLinesEx(
+            rl.Rectangle{ob_bbs[1].min.x, ob_bbs[1].min.y, ob.width, ob.bottom_length},
+            2,
+            rl.RAYWHITE,
         )
     }
 }
@@ -191,12 +249,14 @@ main :: proc() {
         spawn_obstacles(&obs)
         update_player(&player)
         update_obstacles(&obs)
+        check_collisions(player, obs)
         clean_obstacles(&obs)
 
         rl.BeginDrawing()
         rl.ClearBackground(BLACK)
-        rl.DrawRectangleV(player.position, player.dimension, player.color)
         draw_obstacles(obs)
+        draw_player(player)
+        draw_bbs(player, obs)
         draw_debug(obs)
         rl.EndDrawing()
     }
