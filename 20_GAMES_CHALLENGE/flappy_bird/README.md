@@ -74,3 +74,12 @@ spawn_obstacles :: proc(obs: ^Obstacles) {
 After day 2:
 
 <img src="v1.png" width="400">
+
+### 2026-12-31
+- most of the work was related to adapt the collision detection and rendering from using primitive shapes to actual textures
+
+After day 3:
+
+| game rendering | with bounding boxes |
+| :---: | :---: |
+| ![Before](v2.png) | ![After](v3.png) |
