@@ -2,6 +2,7 @@ package flappy_bird
 
 import "core:mem"
 import "core:fmt"
+import "core:math/rand"
 import "core:strings"
 import rl "vendor:raylib"
 
@@ -14,6 +15,11 @@ GREEN :: rl.Color{57, 255, 20, 255}
 BLUE :: rl.Color{0, 0, 28, 255}
 GRAVITY :: 0
 SPAWNTIME :: 1 // 1 second
+
+Game_State :: enum {
+    RUN,
+    LOST
+}
 
 Animated_Texture :: struct {
     texture: rl.Texture,
@@ -92,6 +98,10 @@ Obstacles :: struct {
     frame_length: f32,
 }
 
+Obstacles_Set :: struct {
+    pair: [dynamic][2]rl.Texture,
+}
+
 obstacles_bb :: proc(o: Obstacle) -> [2]rl.BoundingBox {
     // fmt.printfln("position: %v", o.position)
     top_bb := rl.BoundingBox {
@@ -106,11 +116,13 @@ obstacles_bb :: proc(o: Obstacle) -> [2]rl.BoundingBox {
     return [2]rl.BoundingBox{top_bb, bottom_bb}
 }
 
-spawn_obstacles :: proc(obs: ^Obstacles, textures: [2]rl.Texture) {
+spawn_obstacles :: proc(obs: ^Obstacles, obs_set: Obstacles_Set) {
     dt := rl.GetFrameTime()
     obs.frame_timer += dt
     if obs.frame_timer > obs.frame_length {
         obs.frame_timer = 0
+        roll := rand.int32_range(0,i32(len(obs_set.pair)))
+        textures := obs_set.pair[roll]
         obstacle := Obstacle {
             position = {WIDTH + f32(textures[0].width), HEIGHT/2}, //add a small offset in x for smoother spawning
             speed = 80,
@@ -273,10 +285,10 @@ calculate_score :: proc(p: Player, obs: Obstacles) -> i32{
 draw_score :: proc(f: rl.Font, s: i32) {
     score_str := strings.clone_to_cstring(fmt.tprintf("%v", s))
     defer delete(score_str)
-    score_str_pos := rl.Vector2{WIDTH/2, 50}
+    score_str_pos := rl.Vector2{WIDTH/2 - 10, 50}
     font_size: f32 = 30
     spacing: f32 = 1
-    rl.DrawTextEx(f, score_str, score_str_pos, font_size, spacing, BLACK)
+    rl.DrawTextEx(f, score_str, score_str_pos, font_size, spacing, rl.Color{51, 48, 48, 255})
 }
 
 draw_debug :: proc(obstacles: Obstacles, score: i32) {
@@ -384,13 +396,30 @@ main :: proc() {
     }
 
     obs := Obstacles{
-        frame_length = 2,
+        frame_length = 3,
     }
     defer delete(obs.obstacles)
-    textures: [2]rl.Texture = {
+    obs_set := Obstacles_Set{}
+    defer delete(obs_set.pair)
+    append(&obs_set.pair, [2]rl.Texture{
+        rl.LoadTexture("tube_top_45x300.png"),
+        rl.LoadTexture("tube_bottom_45x45.png"),
+    })
+    append(&obs_set.pair, [2]rl.Texture{
+        rl.LoadTexture("tube_top_45x45.png"),
+        rl.LoadTexture("tube_bottom_45x300.png"),
+    })
+    append(&obs_set.pair, [2]rl.Texture{
         rl.LoadTexture("tube_top_45x200.png"),
-        rl.LoadTexture("tube_bottom_45x200.png")
-    }
+        rl.LoadTexture("tube_bottom_45x200.png"),
+    })
+
+    // textures: [4]rl.Texture = {
+    //     rl.LoadTexture("tube_top_45x200.png"),
+    //     rl.LoadTexture("tube_bottom_45x200.png"),
+    //     rl.LoadTexture("tube_top_45x45.png"),
+    //     rl.LoadTexture("tube_bottom_45x45.png")
+    // }
 
     score: i32 = 0
 
@@ -400,7 +429,7 @@ main :: proc() {
         for anim_texture in 0..<len(background_textures) {
             update_animated_texture(&background_textures[anim_texture])
         }
-        spawn_obstacles(&obs, textures)
+        spawn_obstacles(&obs, obs_set)
         update_player(&player)
         update_player_animation(&player, dt)
         update_obstacles(&obs)
