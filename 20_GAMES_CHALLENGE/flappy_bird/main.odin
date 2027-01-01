@@ -9,6 +9,7 @@ WIDTH :: 288
 HEIGHT :: 512
 FPS :: 60
 BLACK :: rl.Color{20, 20, 20, 255}
+BACKGROUND :: rl.Color{66, 61, 77, 255}
 GREEN :: rl.Color{57, 255, 20, 255}
 BLUE :: rl.Color{0, 0, 28, 255}
 GRAVITY :: 0
@@ -88,7 +89,7 @@ spawn_obstacles :: proc(obs: ^Obstacles, textures: [2]rl.Texture) {
     if obs.frame_timer > obs.frame_length {
         obs.frame_timer = 0
         obstacle := Obstacle {
-            position = {WIDTH, HEIGHT/2},
+            position = {WIDTH + f32(textures[0].width), HEIGHT/2}, //add a small offset in x for smoother spawning
             speed = 80,
             top_length = 200,
             bottom_length = 100,
@@ -201,7 +202,7 @@ draw_bbs :: proc(p: Player, o: Obstacles) {
             f32(p.textures[0].width),
             f32(p.textures[0].height)
         },
-        2,
+        1,
         rl.RAYWHITE,
     )
     for ob in o.obstacles {
@@ -214,7 +215,7 @@ draw_bbs :: proc(p: Player, o: Obstacles) {
                 f32(ob.textures[0].width),
                 f32(ob.textures[0].height)
             },
-            2,
+            1,
             rl.RAYWHITE,
         )
         rl.DrawRectangleLinesEx(
@@ -224,7 +225,7 @@ draw_bbs :: proc(p: Player, o: Obstacles) {
                 f32(ob.textures[1].width),
                 f32(ob.textures[1].height),
             },
-            2,
+            1,
             rl.RAYWHITE,
         )
     }
@@ -354,8 +355,10 @@ main :: proc() {
     }
     defer delete(obs.obstacles)
     textures: [2]rl.Texture = {
-        rl.LoadTexture("tube_top_20x192.png"),
-        rl.LoadTexture("tube_bottom_20x192.png")
+        // rl.LoadTexture("tube_top_45x200.png"),
+        // rl.LoadTexture("tube_bottom_45x200.png")
+        rl.LoadTexture("tube_top_45x45.png"),
+        rl.LoadTexture("tube_bottom_45x200.png")
     }
 
     score: i32 = 0
@@ -372,11 +375,11 @@ main :: proc() {
         score = calculate_score(player, obs)
 
         rl.BeginDrawing()
-        rl.ClearBackground(BLACK)
+        rl.ClearBackground(BACKGROUND)
         // draw_obstacles(obs)
         draw_obstacles_with_textures(obs)
         draw_player(player)
-        draw_bbs(player, obs)
+        // draw_bbs(player, obs)
         draw_debug(obs, score)
         rl.EndDrawing()
     }
