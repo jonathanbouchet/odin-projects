@@ -17,8 +17,21 @@ GRAVITY :: 0
 SPAWNTIME :: 1 // 1 second
 
 Game_State :: enum {
+    TITLE,
     RUN,
-    LOST
+    LOST,
+    SCORE,
+}
+
+Game :: struct {
+    player: Player,
+    obstacles: Obstacles,
+    debug: bool,
+    state: Game_State,
+    score: i32,
+    textures: Obstacles_Set, 
+    background_texture: [dynamic]Animated_Texture,
+    font: rl.Font,
 }
 
 Animated_Texture :: struct {
@@ -282,16 +295,16 @@ calculate_score :: proc(p: Player, obs: Obstacles) -> i32{
     return s
 }
 
-draw_score :: proc(f: rl.Font, s: i32) {
-    score_str := strings.clone_to_cstring(fmt.tprintf("%v", s))
+draw_score :: proc(game: Game) {
+    score_str := strings.clone_to_cstring(fmt.tprintf("%v",game.score))
     defer delete(score_str)
     score_str_pos := rl.Vector2{WIDTH/2 - 10, 50}
     font_size: f32 = 30
     spacing: f32 = 1
-    rl.DrawTextEx(f, score_str, score_str_pos, font_size, spacing, rl.Color{51, 48, 48, 255})
+    rl.DrawTextEx(game.font, score_str, score_str_pos, font_size, spacing, rl.Color{51, 48, 48, 255})
 }
 
-draw_debug :: proc(obstacles: Obstacles, score: i32) {
+draw_debug :: proc(game: Game) {
     /*
     various "debug" utils:
     - draw the FPS number
@@ -299,9 +312,9 @@ draw_debug :: proc(obstacles: Obstacles, score: i32) {
     */
     fps_str := strings.clone_to_cstring(fmt.tprintf("FPS: %v", rl.GetFPS()))
     defer delete(fps_str)
-    obstacles_num_str := strings.clone_to_cstring(fmt.tprintf("# obstacles: %v", len(obstacles.obstacles)))
+    obstacles_num_str := strings.clone_to_cstring(fmt.tprintf("# obstacles: %v", len(game.obstacles.obstacles)))
     defer delete(obstacles_num_str)
-    score_str := strings.clone_to_cstring(fmt.tprintf("SCORE: %v", score))
+    score_str := strings.clone_to_cstring(fmt.tprintf("SCORE: %v", game.score))
     defer delete(score_str)
 	rl.DrawText(fps_str, 0, 0, 10, GREEN)
     rl.DrawText(obstacles_num_str, 0, 10, 10, GREEN)
@@ -359,11 +372,12 @@ main :: proc() {
     rl.InitWindow(WIDTH, HEIGHT, "flappy bird")
     rl.SetTargetFPS(FPS)
 
-    font := rl.LoadFontEx("ka1.ttf", 64, nil, 0)
+    // load assets
+    font := rl.LoadFontEx("assets/font/ka1.ttf", 64, nil, 0)
 
-    background_fixed := rl.LoadTexture("background-2.png")
-    background_animated_1 := rl.LoadTexture("background-3.png")
-    background_animated_2 := rl.LoadTexture("background-4.png")
+    background_fixed := rl.LoadTexture("assets/textures/background-2.png")
+    background_animated_1 := rl.LoadTexture("assets/textures/background-3.png")
+    background_animated_2 := rl.LoadTexture("assets/textures/background-4.png")
 
     background_00 := make_anim_texture(texture = background_animated_1, position = rl.Vector2{}, offset = 1, speed = 5)
     background_01 := make_anim_texture(texture = background_animated_1, position = rl.Vector2{f32(background_animated_1.width), 0}, offset = 1, speed = 5)
@@ -380,14 +394,15 @@ main :: proc() {
     defer rl.UnloadTexture(background_animated_1)
     defer rl.UnloadTexture(background_animated_2)
 
+    // player
     player := Player {
         position = {WIDTH/4, HEIGHT/3},
         dimension = {30, 30},
         color = BLUE,
         textures = [3]rl.Texture{
-            rl.LoadTexture("boy_42x28-1.png"),
-            rl.LoadTexture("boy_42x28-2.png"),
-            rl.LoadTexture("boy_42x28-3.png"),
+            rl.LoadTexture("assets/textures/boy_42x28-1.png"),
+            rl.LoadTexture("assets/textures/boy_42x28-2.png"),
+            rl.LoadTexture("assets/textures/boy_42x28-3.png"),
         },
         frame_timer = 0,
         frame_length = 0.2,
@@ -395,31 +410,38 @@ main :: proc() {
         current_frame = 0,
     }
 
+    // container for spawn of pair obstacles
     obs := Obstacles{
         frame_length = 3,
     }
     defer delete(obs.obstacles)
+
+    // obstacles textures
     obs_set := Obstacles_Set{}
     defer delete(obs_set.pair)
     append(&obs_set.pair, [2]rl.Texture{
-        rl.LoadTexture("tube_top_45x300.png"),
-        rl.LoadTexture("tube_bottom_45x45.png"),
+        rl.LoadTexture("assets/textures/tube_top_45x300.png"),
+        rl.LoadTexture("assets/textures/tube_bottom_45x45.png"),
     })
     append(&obs_set.pair, [2]rl.Texture{
-        rl.LoadTexture("tube_top_45x45.png"),
-        rl.LoadTexture("tube_bottom_45x300.png"),
+        rl.LoadTexture("assets/textures/tube_top_45x45.png"),
+        rl.LoadTexture("assets/textures/tube_bottom_45x300.png"),
     })
     append(&obs_set.pair, [2]rl.Texture{
-        rl.LoadTexture("tube_top_45x200.png"),
-        rl.LoadTexture("tube_bottom_45x200.png"),
+        rl.LoadTexture("assets/textures/tube_top_45x200.png"),
+        rl.LoadTexture("assets/textures/tube_bottom_45x200.png"),
     })
 
-    // textures: [4]rl.Texture = {
-    //     rl.LoadTexture("tube_top_45x200.png"),
-    //     rl.LoadTexture("tube_bottom_45x200.png"),
-    //     rl.LoadTexture("tube_top_45x45.png"),
-    //     rl.LoadTexture("tube_bottom_45x45.png")
-    // }
+    game:= Game {
+        player = player,
+        obstacles = obs,
+        debug = true,
+        state = .TITLE,
+        score = 0,
+        textures = obs_set, // textures for obstacles
+        font = font,
+        background_texture = background_textures,
+    }
 
     score: i32 = 0
 
@@ -435,7 +457,7 @@ main :: proc() {
         update_obstacles(&obs)
         check_collisions(player, obs)
         // clean_obstacles(&obs)
-        score = calculate_score(player, obs)
+        game.score = calculate_score(player, obs)
 
         rl.BeginDrawing()
         rl.ClearBackground(BACKGROUND)
@@ -446,8 +468,8 @@ main :: proc() {
         draw_obstacles(obs)
         draw_player(player)
         // draw_bbs(player, obs)
-        draw_score(font, score)
-        draw_debug(obs, score)
+        draw_score(game)
+        draw_debug(game)
         rl.EndDrawing()
     }
     rl.CloseWindow()
