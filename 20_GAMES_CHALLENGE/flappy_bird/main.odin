@@ -78,12 +78,12 @@ player_bb :: proc(p: Player) -> rl.BoundingBox {
     return rl.BoundingBox{
         rl.Vector3{
             p.position.x - f32(p.textures[0].width)/2, 
-            p.position.y - f32(p.textures[0].height)/2, 0
+            p.position.y - f32(p.textures[0].height)/2, 0,
         },
         rl.Vector3{
             p.position.x + f32(p.textures[0].width)/2, 
-            p.position.y + f32(p.textures[0].height)/2, 0
-        }
+            p.position.y + f32(p.textures[0].height)/2, 0,
+        },
     }
 }
 
@@ -202,7 +202,7 @@ draw_player :: proc(p: Player) {
         {
             p.position.x - f32(p.textures[0].width)/2, 
             p.position.y - f32(p.textures[0].height)/2,},
-        rl.RAYWHITE
+        rl.RAYWHITE,
     )
 }
 
@@ -222,26 +222,26 @@ draw_obstacles :: proc(obs: Obstacles) {
 }
 
 draw_bbs :: proc(p: Player, o: Obstacles) {
-    player_bb := player_bb(p)
+    // player_bb := player_bb(p)
     rl.DrawRectangleLinesEx(
         rl.Rectangle{
             p.position.x - f32(p.textures[0].width)/2, 
             p.position.y - f32(p.textures[0].height)/2, 
             f32(p.textures[0].width),
-            f32(p.textures[0].height)
+            f32(p.textures[0].height),
         },
         1,
         rl.RAYWHITE,
     )
     for ob in o.obstacles {
-        ob_bbs := obstacles_bb(ob)
+        // ob_bbs := obstacles_bb(ob)
         // fmt.printfln("ob_bbs: %v", ob_bbs)
         rl.DrawRectangleLinesEx(
             rl.Rectangle{
                 ob.position.x - f32(ob.textures[0].width)/2, 
                 0, 
                 f32(ob.textures[0].width),
-                f32(ob.textures[0].height)
+                f32(ob.textures[0].height),
             },
             1,
             rl.RAYWHITE,
@@ -442,8 +442,6 @@ main :: proc() {
         font = font,
         background_texture = background_textures,
     }
-
-    score: i32 = 0
 
     for !rl.WindowShouldClose() {
         // update
